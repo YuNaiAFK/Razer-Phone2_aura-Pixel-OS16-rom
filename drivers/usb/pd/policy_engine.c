@@ -764,6 +764,30 @@ static int pd_send_ext_msg(struct usbpd *pd, u8 msg_type,
 	return 0;
 }
 
+/*
+ * RC2: the source rating is not the board input limit. A 5 A request
+ * exceeds SMB2's ICL range and leaves the initial 500 mA vote in effect.
+ * Use the next fixed sink point for intermediate PPS voltages. The RC2
+ * sink table is 5 V/3 A, 9 V/3 A, 12 V/2.25 A (pmi8998.dtsi).
+ */
+static int pd_limit_sink_ma(struct usbpd *pd, int uv, int ma)
+{
+	int i, limit = 3000;
+
+	if (!IS_ENABLED(CONFIG_MACH_FIH_RC2))
+		return ma;
+
+	for (i = 0; i < pd->num_sink_caps; i++) {
+		u32 cap = pd->sink_caps[i];
+
+		/* Fixed sink and source PDOs share these two fields. */
+		limit = min_t(int, limit, PD_SRC_PDO_FIXED_MAX_CURR(cap) * 10);
+		if (uv <= PD_SRC_PDO_FIXED_VOLTAGE(cap) * 50000)
+			break;
+	}
+	return min(ma, limit);
+}
+
 static int pd_select_pdo(struct usbpd *pd, int pdo_pos, int uv, int ua)
 {
 	int curr;
@@ -774,7 +798,9 @@ static int pd_select_pdo(struct usbpd *pd, int pdo_pos, int uv, int ua)
 
 	type = PD_SRC_PDO_TYPE(pdo);
 	if (type == PD_SRC_PDO_TYPE_FIXED) {
-		curr = max_current = PD_SRC_PDO_FIXED_MAX_CURR(pdo) * 10;
+		curr = max_current = pd_limit_sink_ma(pd,
+				PD_SRC_PDO_FIXED_VOLTAGE(pdo) * 50000,
+				PD_SRC_PDO_FIXED_MAX_CURR(pdo) * 10);
 
 		/*
 		 * Check if the PDO has enough current, otherwise set the
@@ -798,6 +824,9 @@ static int pd_select_pdo(struct usbpd *pd, int pdo_pos, int uv, int ua)
 			return -EINVAL;
 		}
 
+		/* Keep the hardware vote identical to the 50 mA RDO units. */
+		if (IS_ENABLED(CONFIG_MACH_FIH_RC2))
+			ua = pd_limit_sink_ma(pd, uv, ua / 1000) / 50 * 50000;
 		curr = ua / 1000;
 		pd->requested_voltage = uv;
 		pd->rdo = PD_RDO_AUGMENTED(pdo_pos, mismatch, 1, 1,

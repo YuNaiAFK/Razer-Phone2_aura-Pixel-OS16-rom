@@ -602,6 +602,10 @@ void services_compute_xperms_drivers(
 {
 	unsigned int i;
 
+	/* NLMSG rules are not ioctl grants. Netlink uses selinux_nlmsg_perm(). */
+	if (node->datum.u.xperms->specified == AVTAB_XPERMS_NLMSG)
+		return;
+
 	if (node->datum.u.xperms->specified == AVTAB_XPERMS_IOCTLDRIVER) {
 		/* if one or more driver has all permissions allowed */
 		for (i = 0; i < ARRAY_SIZE(xperms->drivers.p); i++)
@@ -939,6 +943,10 @@ void services_compute_xperms_decision(struct extended_perms_decision *xpermd,
 					struct avtab_node *node)
 {
 	unsigned int i;
+
+	/* NLMSG rules are not ioctl grants. Netlink uses selinux_nlmsg_perm(). */
+	if (node->datum.u.xperms->specified == AVTAB_XPERMS_NLMSG)
+		return;
 
 	if (node->datum.u.xperms->specified == AVTAB_XPERMS_IOCTLFUNCTION) {
 		if (xpermd->driver != node->datum.u.xperms->driver)

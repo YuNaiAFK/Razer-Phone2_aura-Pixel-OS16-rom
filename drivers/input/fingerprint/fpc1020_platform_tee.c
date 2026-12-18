@@ -280,6 +280,14 @@ static int irq_active_toggle(bool request_active, struct device *dev)
 	if (request_active && !fpc1020->fpc_irq_active) {
 		enable_irq(gpio_to_irq(fpc1020->irq_gpio));
 		fpc1020->fpc_irq_active = true;
+
+		/*
+		 * An IRQ asserted while the display was off may still be high.
+		 * The rising-edge handler then gets no new edge until the HAL
+		 * acknowledges the event. Wake its sysfs poller on unblank.
+		 */
+		if (gpio_get_value(fpc1020->irq_gpio) > 0)
+			sysfs_notify(&dev->kobj, NULL, dev_attr_irq.attr.name);
 		pr_info("fpc1020: irq_active_toggle: IRQ enabled. \n");
 	} else if (!request_active && fpc1020->fpc_irq_active) {
 		disable_irq(gpio_to_irq(fpc1020->irq_gpio));
