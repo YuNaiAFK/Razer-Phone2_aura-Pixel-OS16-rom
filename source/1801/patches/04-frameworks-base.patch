@@ -1,0 +1,128 @@
+diff --git a/core/java/android/app/ContextImpl.java b/core/java/android/app/ContextImpl.java
+index 2e3c93a27d9f1f8c0eb58aaa92035933e1b3eb87..f4298254a1b134ef4ce3621729d44d95dd573e91 100644
+--- a/core/java/android/app/ContextImpl.java
++++ b/core/java/android/app/ContextImpl.java
+@@ -1963,6 +1963,14 @@ class ContextImpl extends Context {
+     private Intent registerReceiverInternal(BroadcastReceiver receiver, int userId,
+             IntentFilter filter, String broadcastPermission,
+             Handler scheduler, Context context, int flags) {
++        // Aura's stock Pie DAX service registers its audio receiver for ALL users.
++        // Scope it to the process user instead of granting cross-user privileges.
++        if (userId == UserHandle.USER_ALL && "com.dolby.daxservice".equals(mBasePackageName)
++                && "aura".equals(android.os.Build.DEVICE) && mPackageInfo != null
++                && getApplicationInfo().isPrivilegedApp()
++                && getApplicationInfo().targetSdkVersion == 28) {
++            userId = UserHandle.myUserId();
++        }
+         IIntentReceiver rd = null;
+         if (receiver != null) {
+             if (mPackageInfo != null && context != null) {
+diff --git a/libs/hwui/jni/Bitmap.cpp b/libs/hwui/jni/Bitmap.cpp
+index 1d4576156d51fe47154bca56e8f9d369627894ea..9645bc1086ac020030f1ec292075a24125bea04d 100644
+--- a/libs/hwui/jni/Bitmap.cpp
++++ b/libs/hwui/jni/Bitmap.cpp
+@@ -795,20 +795,18 @@ static binder_status_t writeBlob(AParcel* parcel, uint64_t bitmapId, const SkBit
+                 return STATUS_NO_MEMORY;
+             }
+ 
+-            if (fcntl(fd, F_ADD_SEALS,
+-                      // Disallow growing / shrinking.
+-                      F_SEAL_GROW | F_SEAL_SHRINK
+-                      // If immutable, disallow writing.
+-                      // Use F_SEAL_FUTURE_WRITE instead of F_SEAL_WRITE to work around a bug in
+-                      // pre-6.7 kernels.
+-                      // There are no writable mappings made prior to this, so both seals are
+-                      // functionally equivalent.
+-                      // See: b/409846908#comment39
+-                      | (immutable ? F_SEAL_FUTURE_WRITE : 0))) {
+-                return STATUS_UNKNOWN_ERROR;
++            constexpr int sizeSeals = F_SEAL_GROW | F_SEAL_SHRINK;
++            if (fcntl(fd, F_ADD_SEALS, sizeSeals | (immutable ? F_SEAL_FUTURE_WRITE : 0))) {
++                // Legacy kernels reject F_SEAL_FUTURE_WRITE. F_SEAL_WRITE also
++                // breaks shared read mappings on 4.9. Discard the unsealed fd
++                // and use the read-protected ashmem path below instead.
++                if (!immutable || errno != EINVAL) {
++                    return STATUS_UNKNOWN_ERROR;
++                }
++                fd.reset();
+             }
+-
+-        } else {
++        }
++        if (fd.get() < 0) {
+             fd.reset(ashmem_create_region(ashmemId.c_str(), size));
+             if (fd.get() < 0) {
+                 return STATUS_NO_MEMORY;
+diff --git a/media/java/android/media/audiofx/AudioEffect.java b/media/java/android/media/audiofx/AudioEffect.java
+index 0dd8d1907829ce58d67539271122384156ecad03..2beab3552797069ba9748be9ca97ebf47da7c00c 100644
+--- a/media/java/android/media/audiofx/AudioEffect.java
++++ b/media/java/android/media/audiofx/AudioEffect.java
+@@ -414,6 +414,7 @@ public class AudioEffect {
+      * Effect descriptor
+      */
+     private Descriptor mDescriptor;
++    private boolean mAuraDaxUi;
+ 
+     /**
+      * Listener for effect engine state change notifications.
+@@ -559,6 +560,10 @@ public class AudioEffect {
+         }
+         mId = id[0];
+         mDescriptor = desc[0];
++        mAuraDaxUi = audioSession == 0 && "aura".equals(android.os.Build.DEVICE)
++                && "com.dolby.daxappui".equals(android.app.ActivityThread.currentPackageName())
++                && mDescriptor != null
++                && "9d4921da-8225-4f29-aefa-39537a04bcaa".equals(mDescriptor.uuid.toString());
+         if (!probe) {
+             synchronized (mStateLock) {
+                 mState = STATE_INITIALIZED;
+@@ -684,7 +689,27 @@ public class AudioEffect {
+      */
+     public int setEnabled(boolean enabled) throws IllegalStateException {
+         checkState("setEnabled()");
+-        return native_setEnabled(enabled);
++        int result = native_setEnabled(enabled);
++        if (mAuraDaxUi && result == SUCCESS && Looper.myLooper() == Looper.getMainLooper()) {
++            // Pie's FragPower waits for a DMS callback. Refresh its own activity
++            // on the UI thread, without sending a privileged system broadcast.
++            android.app.Activity activity = android.app.ActivityThread.currentActivityThread()
++                    .getLastCreatedActivity();
++            if (activity != null && activity.isResumed()
++                    && "com.dolby.daxappui.MainActivity".equals(activity.getClass().getName())) {
++                boolean actual = native_getEnabled();
++                activity.getWindow().getDecorView().post(() -> {
++                    if (!activity.isResumed() || activity.isFinishing()) return;
++                    try {
++                        activity.getClass().getMethod("dsPowerChanged", boolean.class)
++                                .invoke(activity, actual);
++                    } catch (ReflectiveOperationException e) {
++                        Log.w(TAG, "Aura DAP: failed to refresh DAX activity", e);
++                    }
++                });
++            }
++        }
++        return result;
+     }
+ 
+     /**
+@@ -861,6 +886,20 @@ public class AudioEffect {
+             throws IllegalStateException {
+         byte[] p = intToByteArray(param);
+ 
++        // Pie DAX UI toggles the inverse of parameter 5 (DS_ON, three ints).
++        // The vendor profile bit can outlive an AudioFlinger disable. Read the
++        // actual global effect state, leaving service profile restoration alone.
++        if (mAuraDaxUi && param == 5 && value.length == 12 && byteArrayToInt(value) == 0) {
++            int count = getParameter(p, value);
++            if (count >= Integer.BYTES) {
++                int enabled = native_getEnabled() ? 1 : 0;
++                if (byteArrayToInt(value) != enabled) {
++                    Log.d(TAG, "Aura DAP: profile differs from effect, enabled=" + enabled);
++                    ByteBuffer.wrap(value).order(ByteOrder.nativeOrder()).putInt(enabled);
++                }
++            }
++            return count;
++        }
+         return getParameter(p, value);
+     }
+ 

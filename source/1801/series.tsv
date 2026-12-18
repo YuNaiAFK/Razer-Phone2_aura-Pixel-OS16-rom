@@ -1,0 +1,12 @@
+device/razer/aura	bd1a3270ba491fcdaad48134406fd855dba57692	01-device-razer-aura.patch
+build/soong	60ab37a736d1df23417af2590a9f18b7ef7330a8	02-build-soong.patch
+frameworks/av	026b81291cd883612060a57803d49accf485f030	03-frameworks-av.patch
+frameworks/base	8879d54025db0492b418a5da72754fefd9fef63c	04-frameworks-base.patch
+frameworks/native	fb17c8f51d386717b0b934c5f823490eb840f8cc	05-frameworks-native.patch
+hardware/interfaces	e83cd09a6ff6acbd39c56fbe06b192813eda5d95	06-hardware-interfaces.patch
+kernel/configs	caeebe587767c35f4e1a9bbbcdd54560ac68ef9d	07-kernel-configs.patch
+kernel/razer/sdm845	52eb13306a69bf70adb03474de1cfb76fec9bdf2	08-kernel-razer-sdm845.patch
+kernel/razer/sdm845	52eb13306a69bf70adb03474de1cfb76fec9bdf2	09-fpc.patch
+kernel/razer/sdm845	52eb13306a69bf70adb03474de1cfb76fec9bdf2	10-pps.patch
+packages/apps/Settings	f7cec281cb969ea0a8e615c42144820bbff871fd	11-packages-apps-Settings.patch
+packages/modules/Connectivity	9b92b7850f4a36f5f19d11875bf5acd06f25ed15	12-packages-modules-Connectivity.patch

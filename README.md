@@ -4,6 +4,8 @@
 
 > **[下載正式版與查看安裝說明](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/latest)** · 僅適用於第二代 Razer Phone（`aura`），請勿用於第一代（`cheryl`）。
 
+**1801 原始碼** · [裝置樹與建置說明](source/1801/) · [完整核心](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/tree/kernel-1801) · [修正補丁](source/1801/patches/)
+
 公開版使用獨立的專案金鑰簽署。**請勿從測試版或其他 ROM 直接保留資料升級**，請先將資料備份到手機以外的裝置。實機紀錄來自同一套原始碼的測試版，重新簽署的公開版尚未另行實機驗證。
 
 ## 如何辨認 1801 版

@@ -1,0 +1,70 @@
+diff --git a/res/values-zh-rCN/aura_storage.xml b/res/values-zh-rCN/aura_storage.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..48f3631d14a3a50a07e0bd59f5577009de417dc6
+--- /dev/null
++++ b/res/values-zh-rCN/aura_storage.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="aura_choose_internal">用作内部存储</string>
++    <string name="aura_choose_portable">用作便携式存储</string>
++</resources>
+diff --git a/res/values-zh-rTW/aura_storage.xml b/res/values-zh-rTW/aura_storage.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..b67605fab3f493466a564e73e816ebaa5205436b
+--- /dev/null
++++ b/res/values-zh-rTW/aura_storage.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="aura_choose_internal">用作內部儲存空間</string>
++    <string name="aura_choose_portable">用作可攜式儲存空間</string>
++</resources>
+diff --git a/res/values/aura_storage.xml b/res/values/aura_storage.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..f6fe26907a00946cb10b09a52b29629c3f7a4940
+--- /dev/null
++++ b/res/values/aura_storage.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string name="aura_choose_internal">Use as internal storage</string>
++    <string name="aura_choose_portable">Use as portable storage</string>
++</resources>
+diff --git a/src/com/android/settings/deviceinfo/StorageWizardInit.java b/src/com/android/settings/deviceinfo/StorageWizardInit.java
+index 17ab4e73d4f29a3b58bbed1e27c5a867e5ffe543..9a536889df8ed66dc8748b679eb68827aaf90ef6 100644
+--- a/src/com/android/settings/deviceinfo/StorageWizardInit.java
++++ b/src/com/android/settings/deviceinfo/StorageWizardInit.java
+@@ -82,7 +82,7 @@ public class StorageWizardInit extends StorageWizardBase {
+                             : R.string.storage_wizard_format_confirm_v2_action,
+                     getDiskShortDescription());
+             setNextButtonText(R.string.storage_wizard_init_v2_external_action);
+-            setBackButtonText(R.string.wizard_back_adoptable);
++            setBackButtonText(R.string.aura_choose_internal);
+             setNextButtonVisibility(View.VISIBLE);
+             if (!mDisk.isAdoptable()) {
+                 setBackButtonVisibility(View.GONE);
+@@ -93,7 +93,7 @@ public class StorageWizardInit extends StorageWizardBase {
+             setHeaderText(R.string.storage_wizard_init_v2_internal_title,
+                 getDiskShortDescription());
+             setNextButtonText(R.string.storage_wizard_init_v2_internal_action);
+-            setBackButtonText(R.string.wizard_back_adoptable);
++            setBackButtonText(R.string.aura_choose_portable);
+             setNextButtonVisibility(View.VISIBLE);
+         }
+     }
+@@ -113,7 +113,7 @@ public class StorageWizardInit extends StorageWizardBase {
+                             : R.string.storage_wizard_format_confirm_v2_action,
+                     getDiskShortDescription());
+             setNextButtonText(R.string.storage_wizard_init_v2_external_action);
+-            setBackButtonText(R.string.wizard_back_adoptable);
++            setBackButtonText(R.string.aura_choose_internal);
+             setBackButtonVisibility(View.VISIBLE);
+             mPortable = true;
+         } else {
+@@ -121,7 +121,7 @@ public class StorageWizardInit extends StorageWizardBase {
+             setHeaderText(R.string.storage_wizard_init_v2_internal_title,
+                 getDiskShortDescription());
+             setNextButtonText(R.string.storage_wizard_init_v2_internal_action);
+-            setBackButtonText(R.string.wizard_back_adoptable);
++            setBackButtonText(R.string.aura_choose_portable);
+             setBackButtonVisibility(View.VISIBLE);
+             mPortable = false;
+         }
