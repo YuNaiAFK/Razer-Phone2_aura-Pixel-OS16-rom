@@ -5,7 +5,7 @@
 ## 閱讀修正內容
 
 - [裝置樹](device/razer/aura/)：完整的裝置設定與原始碼，含 Chroma 燈效設定、相機與 Dolby 整合。基準為 LineageOS 的 lineage-23.0。
-- [Linux 4.9.337 核心](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/tree/0e2a3aeacce590952cdaea29107cc386d923ed4a)（[下載 tar.gz](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/archive/0e2a3aeacce590952cdaea29107cc386d923ed4a.tar.gz)）：以 LineageOS 的 lineage-22.2 為基準。可分別檢視 [待機後指紋喚醒](patches/09-fpc.patch)、[USB PD／PPS 協商](patches/10-pps.patch) 與 [記憶體及 SELinux 相容性](patches/08-kernel-razer-sdm845.patch)。
+- [Linux 4.9.337 核心](kernel/razer/sdm845/)（[下載 main 完整原始碼](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/archive/refs/heads/main.tar.gz)）：以 LineageOS 的 lineage-22.2 為基準。可分別檢視 [待機後指紋喚醒](patches/09-fpc.patch)、[USB PD／PPS 協商](patches/10-pps.patch) 與 [記憶體及 SELinux 相容性](patches/08-kernel-razer-sdm845.patch)。
 - [補丁目錄](patches/)：01 為裝置樹差異，02 限制 Soong 記憶體用量，03–05 處理音效、點陣圖與圖形緩衝區，06–07 調整舊核心相容性矩陣，08–10 為核心修正，11 加入 microSD 內部儲存選項，12 處理 BPF 相容性。此版未啟用 Android 16 的應用程式區域網路存取限制。
 
 ## 從上游基準套用補丁
