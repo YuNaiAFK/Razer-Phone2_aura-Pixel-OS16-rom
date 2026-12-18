@@ -2,7 +2,7 @@
 
 適用於 **Razer Phone 2（`aura`）** 的非官方 Android 16 移植版。目標是在 PixelOS 上保留雷蛇原廠相機、Chroma 背蓋燈效與 Dolby Atmos，並支援將 microSD 卡用作內部儲存空間。
 
-> **[下載社群版與查看安裝說明](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/latest)** · 僅適用於第二代 Razer Phone（`aura`），請勿用於第一代（`cheryl`）。
+> **[查看發行版本](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases)** · 僅適用於第二代 Razer Phone（`aura`），請勿用於第一代（`cheryl`）。若頁面沒有刷機包，表示尚未上架。
 
 公開版使用獨立的專案金鑰簽署。**請勿從測試版或其他 ROM 直接保留資料升級**，請先將資料備份到手機以外的裝置。實機紀錄來自同一套原始碼的測試版，重新簽署的公開版尚未另行實機驗證。
 
