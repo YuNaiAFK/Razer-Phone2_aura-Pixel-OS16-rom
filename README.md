@@ -6,6 +6,12 @@
 
 公開版使用獨立的專案金鑰簽署。**請勿從測試版或其他 ROM 直接保留資料升級**，請先將資料備份到手機以外的裝置。實機紀錄來自同一套原始碼的測試版，重新簽署的公開版尚未另行實機驗證。
 
+## 如何辨認 1801 版
+
+「1801」是打包時使用的版本號。此版的系統屬性 `ro.custom.version` 為 `PixelOS_aura-16.2-20261218-1757`，因此手機顯示「1757」是正常的。
+
+同源測試簽章版已在 A 槽保留資料升級並進入桌面。確認 microSD 內部儲存已掛載、Dolby 音效引擎已啟用，Google 聯絡人與日曆同步服務均已註冊。這次測試未驗證跨簽章升級。
+
 ## Google 服務已內建
 
 2026-12-19 指紋修正版包含 Google Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人、日曆及 Google 地圖。**不需另外刷入 GApps。** 受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
