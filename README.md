@@ -1,61 +1,110 @@
 # PixelOS 16.2 · Razer Phone 2
 
-適用於 **Razer Phone 2（`aura`）** 的非官方 Android 16 移植版。目標是在 PixelOS 上保留雷蛇原廠相機、Chroma 背蓋燈效與 Dolby Atmos，並支援將 microSD 卡用作內部儲存空間。
+**1801 社群正式版 · Android 16 · 2026-12-19**
+僅適用於第二代 Razer Phone（`aura`），不可用於第一代（`cheryl`）。已內建 Google 服務，無需另刷 GApps。公開版不含 Root、Magisk 模組或預先授權的 ADB 金鑰。
 
-> **[下載正式版與查看安裝說明](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/latest)** · 僅適用於第二代 Razer Phone（`aura`），請勿用於第一代（`cheryl`）。
+[下載 1801 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-fpc-gapps) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/1801/)
 
-**1801 原始碼** · [裝置樹與建置說明](source/1801/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/1801/patches/)
+> **刷機前請先備份。** 下方全新安裝流程會清除手機資料，並可能改寫兩個槽位。需要保留另一槽、現有 Root 或手機資料時，請勿照此流程操作。
 
-公開版使用獨立的專案金鑰簽署。**請勿從測試版或其他 ROM 直接保留資料升級**，請先將資料備份到手機以外的裝置。實機紀錄來自同一套原始碼的測試版，重新簽署的公開版尚未另行實機驗證。
+## 1801 修正了什麼？
 
-## 如何辨認 1801 版
+相較於 1028 版，這次主要修正待機後的指紋喚醒，並新增 Google 地圖。
 
-「1801」是打包時使用的版本號。此版的系統屬性 `ro.custom.version` 為 `PixelOS_aura-16.2-20261218-1757`，因此手機顯示「1757」是正常的。
+- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/1801/patches/09-fpc.patch)
+- **Google 應用程式**：新增 Google 地圖，保留 Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人與日曆。受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
 
-同源測試簽章版已在 A 槽保留資料升級並進入桌面。確認 microSD 內部儲存已掛載、Dolby 音效引擎已啟用，Google 聯絡人與日曆同步服務均已註冊。這次測試未驗證跨簽章升級。
+### 沿用前版的修正
 
-## Google 服務已內建
-
-2026-12-19 指紋修正版包含 Google Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人、日曆及 Google 地圖。**不需另外刷入 GApps。** 受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
-
-## 實機測試進度
-
-| 功能 | 目前結果 |
+| 問題 | 修正內容與測試結果 |
 | --- | --- |
-| 開機與觸控 | 已進入桌面，觸控正常。 |
-| 指紋辨識 | 修正亮屏時可能遺漏的感測器通知。測試機已記錄兩次辨識成功，長時間待機後的首次解鎖仍待驗證。 |
-| Google 帳戶 | 0830 測試版已修正開啟登入頁時的閃退及卡在核對資訊的問題。已顯示電子郵件或電話號碼輸入欄位，未測試提交帳密。 |
-| Chroma 背蓋燈 | 已確認「設定」首頁可開啟控制頁，提供純色、光譜、雙向波浪與呼吸模式。各模式的實際燈效仍待逐項確認。 |
-| Dolby Atmos | 0757 測試版已載入 DAP FULL。關閉再開啟時，介面顯示與 AudioFlinger 回報的音效狀態一致。重新開啟應用程式後仍為啟用。實際音效差異待試聽。 |
-| microSD 內部儲存 | 測試卡的 F2FS 私有磁碟區已成功以讀寫模式掛載。尚未驗證完整的應用程式搬移流程。 |
-| 雷蛇原廠相機 | 已整合 Razer Camera 2.8.613，系統可列出前、後鏡頭。拍照、錄影與鏡頭切換仍待實測。 |
-| USB PD／PPS 快充 | 使用同一款充電器，修正後手機端量得的輸入功率峰值由 4.43 W 提升至 18.90 W。這是單機短測，無線與關機充電仍待驗證。 |
+| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/1801/patches/10-pps.patch) |
+| 開機卡在 Google 動畫 | 調整舊核心的 BPF 相容性，避免網路服務因缺少映射表而反覆崩潰。測試版已能進入桌面，觸控正常。 |
+| Google 登入頁閃退或停在「正在核對資訊」 | 0830 測試版已能進入帳號輸入頁。1801 測試版已註冊聯絡人與日曆同步服務。 |
+| Dolby 跨使用者權限錯誤、開關與引擎不同步 | 修正權限處理與音效狀態同步。0757 測試版切換開關後，介面與 AudioFlinger 回報一致；1801 測試版確認引擎已啟用。 |
+| microSD 作為內部儲存時無法掛載 | 補上內部儲存設定選項，測試卡的 F2FS 私有磁碟區已能讀寫。 |
 
-### 在哪裡調整？
+## 已知限制與待驗證項目
 
-- **背蓋燈**：開啟「設定 → 雷蛇 Logo 燈」。可輸入 `#RRGGBB` 色碼或調整 RGB 滑桿，亮度範圍為 0–255。開啟鎖定螢幕時關燈的選項可節省電力。
+**已知限制**
+
+- **安全性**：此版停用 AVB 驗證，請勿重新鎖定開機載入程式。因 Linux 4.9.337 核心的 BPF 相容性限制，未啟用 Android 16 的應用程式區域網路存取限制。這不代表 Wi-Fi 無法使用。
+- **簽章與升級**：1801 沿用 1028 公開版的專案簽章，與測試版不同。同源測試版曾在 A 槽保留資料升級，但重新簽署的公開版尚未另行實機刷入，也未驗證從 1028 保留資料升級。
+
+**仍待實測**
+
+| 項目 | 尚未確認的部分 |
+| --- | --- |
+| 指紋與充電 | 長時間待機後第一次解鎖、持續快充穩定性、無線充電與關機充電。 |
+| Google 帳戶 | 提交帳密、完成登入及實際同步資料的完整流程。 |
+| 原廠相機 | 已整合 Razer Camera 2.8.613，系統能列出前後鏡頭；拍照、錄影及切換鏡頭仍待測試。 |
+| 音效、燈效與儲存 | Dolby 各模式的聽感、Chroma 各模式的實際燈效，以及將應用程式完整移至 microSD 的流程。 |
+
+## 刷機教學
+
+以下為 **全新安裝**。從原廠系統、其他 ROM 或測試簽章版轉入時，請先將資料備份到電腦。若 microSD 已設為內部儲存，請先匯出卡內資料；格式化手機後可能無法再解密。A/B 兩槽共用使用者資料，切換槽位不能代替備份。
+
+### 1. 下載並核對檔案
+
+確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [1801 發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-fpc-gapps) 下載以下三個檔案，放在同一個資料夾：
+
+- `PixelOS_aura-16.2-20261219-fpc-gapps-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
+- `boot.img`：含本版 Recovery 的開機映像檔。
+- `SHA256SUMS`：檔案校驗清單。
+
+在該資料夾開啟 PowerShell，執行以下指令。逐一比對兩個檔案的 SHA-256；若不一致，請停止並重新下載。
+
+```powershell
+Get-Content .\SHA256SUMS
+Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20261219-fpc-gapps-community.zip -Algorithm SHA256 | Format-List
+```
+
+### 2. 進入 Recovery
+
+若已裝有相容的 Recovery，可直接進入第 3 步。否則，關機後按住 **音量下鍵＋電源鍵** 進入 Bootloader Fastboot，接上電腦。以下指令假設 `adb` 和 `fastboot` 已加入 PATH；若在工具資料夾執行，可改用 `.\adb.exe` 和 `.\fastboot.exe`。
+
+```sh
+fastboot devices
+fastboot getvar product
+fastboot getvar current-slot
+```
+
+確認只有一台裝置、產品代號為 `aura`，並記下目前槽位。若無法辨識、型號不符或仍處於鎖定狀態，請停止。下一步會覆寫目前槽位的開機映像檔，包含既有的 Magisk 修改。
+
+```sh
+fastboot flash boot boot.img
+```
+
+確認寫入成功後，在開機載入程式選取 **Recovery mode**，不要先啟動系統。也可在關機後按住 **音量上鍵＋電源鍵** 進入 Recovery。[機型按鍵與 Recovery 安裝參考](https://lineageos.github.io/lineage_wiki/devices/aura/install/)
+
+### 3. 清除資料並安裝 ROM
+
+> 這是含韌體分割區的完整 A/B OTA，通常會寫入另一槽。從 A 槽啟動 Recovery **不代表會刷入 A 槽**。若需要保留 B 槽，請勿執行此流程。
+
+1. 再次確認備份可用。在 Recovery 選擇 **Factory reset → Format data / factory reset**，確認清除內部儲存空間。
+2. 回到主選單，選擇 **Apply update → Apply from ADB**。
+3. 在電腦執行 `adb devices`，確認唯一的裝置狀態為 `sideload`，再執行：
+
+   ```sh
+   adb sideload PixelOS_aura-16.2-20261219-fpc-gapps-community.zip
+   ```
+
+4. 以手機 Recovery 顯示的安裝結果為準。若簽章驗證失敗或出現安裝錯誤，請停止，核對機型、Recovery 版本及 ZIP 校驗值，不要略過驗證。
+5. 安裝成功後選擇 **Reboot system now**。不需要再刷 GApps，也不需要手動切換槽位。
+
+### 4. 確認版本
+
+1801 是打包版本號，系統顯示 **1757** 屬正常現象。開啟 USB 偵錯並授權電腦後，可執行 `adb shell getprop ro.custom.version`，預期結果為 `PixelOS_aura-16.2-20261218-1757`。
+
+## 常用功能在哪裡？
+
+- **背蓋燈**：開啟「設定 → 雷蛇 Logo 燈」。提供純色、光譜、雙向波浪與呼吸模式。可輸入 `#RRGGBB` 色碼或調整 RGB 滑桿，亮度範圍為 0–255。開啟鎖定螢幕時關燈的選項可節省電力。
 - **音效**：從應用程式清單開啟 **Dolby Atmos**，可選動態、電影、音樂或自訂模式。
 - **microSD**：在「設定 → 儲存空間」選取記憶卡。**改成內部儲存空間會格式化整張卡**，請先備份。若原本已設為內部儲存卻無法掛載，請先保留手機資料與卡片原狀，不要重新格式化。
 
-## 刷機前請先閱讀
+## 1801 原始碼
 
-本機採用 A/B 分割區。**從 A 槽啟動 Recovery，不代表更新包會寫入 A 槽。** 標準 A/B OTA 通常會更新另一個槽位；若要保留該槽，請勿直接執行 Sideload。
-
-以下指令只查詢目前狀態，不會刷寫分割區：
-
-| 所在模式 | 指令 | 如何判讀 |
-| --- | --- | --- |
-| Android 或已啟用 ADB 的 Recovery | `adb shell getprop ro.boot.slot_suffix` | `_a` 或 `_b` 表示目前啟動的槽位。 |
-| fastboot 或 fastbootd | `fastboot getvar current-slot` | 確認目前槽位為 `a` 或 `b`。 |
-| fastbootd | `fastboot getvar is-userspace` | 回傳 `yes` 才是使用者空間的 fastbootd。 |
-
-兩個槽位共用使用者資料。保留另一槽不能取代備份，也不保證舊版系統能解讀新版的加密資料。請勿混用不同組建的分割區映像檔。此版本停用 AVB 驗證，請勿重新鎖定開機載入程式。
-
-## 相容性說明
-
-**1028 版及後續版本均包含 PPS 修正。** 0830 版會把充電器提供的 5 A 直接交給充電驅動，超出其設定範圍。修正版改依手機的受電規格限制固定電壓與 PPS 請求，保留溫控及電池保護。充電功率會隨電量、溫度及線材而變化。
-
-此移植版沿用 Linux 4.9.337 核心。為避免網路統計服務在開機時因缺少 BPF 映射表而反覆崩潰，目前未啟用 Android 16 的應用程式區域網路存取限制。這項限制與 Wi-Fi 是否能連線是兩件不同的事。
+[裝置樹](source/1801/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/1801/patches/) · [建置說明](source/1801/)
 
 ## 回報問題
 
