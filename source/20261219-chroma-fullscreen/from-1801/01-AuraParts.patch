@@ -1,0 +1,64 @@
+diff --git a/parts/AndroidManifest.xml b/parts/AndroidManifest.xml
+index 593172944d22605e9c4e0e7cbd1caf575e2386b6..9c6cbdc5860fd635cfafaddfe63ad897fd1f66b3 100644
+--- a/parts/AndroidManifest.xml
++++ b/parts/AndroidManifest.xml
+@@ -24,6 +24,8 @@
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
+ 
++    <uses-permission android:name="android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE" />
++
+     <protected-broadcast android:name="com.android.systemui.doze.pulse" />
+ 
+     <application
+diff --git a/parts/src/org/lineageos/settings/LogoActivity.java b/parts/src/org/lineageos/settings/LogoActivity.java
+index 57087059ef70fd0e982e80576dd15ea4d26d63d3..d5ba83a9c25dc0c86ca3e593ddbe3eb6c882c3fe 100644
+--- a/parts/src/org/lineageos/settings/LogoActivity.java
++++ b/parts/src/org/lineageos/settings/LogoActivity.java
+@@ -28,6 +28,7 @@ public class LogoActivity extends Activity {
+     private static final int[] DEFAULTS = {0,255,0,200};
+     private static volatile String error;
+     private static boolean listening;
++    private static boolean lastOff; // AuraLogo worker only
+     private static SharedPreferences prefs(Context c) {
+         return c.getSharedPreferences("logo", MODE_PRIVATE);
+     }
+@@ -59,6 +60,7 @@ public class LogoActivity extends Activity {
+                 for(int i=1;i<=3;i++) write(DEVICE+"prog_"+i+"_start",program[i]);
+                 write(DEVICE+"run_engine","1");
+             }
++            lastOff=off;
+             error=null;
+         } catch(IOException e) {
+             error=e.getMessage();
+@@ -73,9 +75,15 @@ public class LogoActivity extends Activity {
+             f.addAction(Intent.ACTION_USER_PRESENT);
+             app.registerReceiver(new BroadcastReceiver(){
+                 public void onReceive(Context ctx,Intent i){
+-                    if(prefs(app).getBoolean("lock",false)) restore(app);
++                    boolean sleep=Intent.ACTION_SCREEN_OFF.equals(i.getAction());
++                    if(!sleep || prefs(app).getBoolean("lock",false)) restore(app);
+                 }
+             },f,Context.RECEIVER_NOT_EXPORTED);
++            // USER_PRESENT may precede the final keyguard transition.
++            app.getSystemService(KeyguardManager.class).addKeyguardLockedStateListener(
++                    app.getMainExecutor(), locked -> {
++                        if(prefs(app).getBoolean("lock",false)) restore(app);
++                    });
+             listening=true;
+         }
+         SharedPreferences p=prefs(app);
+@@ -83,6 +91,13 @@ public class LogoActivity extends Activity {
+         if(!p.contains("mode")) p.edit().putInt("mode",p.getBoolean("pulse",false)?4:0).apply();
+         io.removeCallbacksAndMessages(null);
+         io.postDelayed(()->apply(app),60);
++        if(p.getBoolean("enabled",false) && p.getBoolean("lock",false)
++                && app.getSystemService(PowerManager.class).isInteractive()) {
++            // Re-read live state, never force the light on after a rapid relock.
++            io.postDelayed(()->{
++                if(error!=null || lastOff) apply(app);
++            },850);
++        }
+     }
+ 
+     private LinearLayout box;

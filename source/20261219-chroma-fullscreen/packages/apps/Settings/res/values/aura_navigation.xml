@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aura_hide_gesture_handle">Hide gesture bar and extend apps to the bottom</string>
+    <string name="aura_hide_gesture_handle_summary">Swipe gestures still work. The launcher will briefly restart.</string>
+</resources>

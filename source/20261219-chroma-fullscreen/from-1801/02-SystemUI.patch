@@ -1,0 +1,47 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java
+index 1b985d20cf782d995ed2a03239d1f46cf5a9fb42..96d008657e0520cb8ffe747308b7505856e0a442 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/NavigationHandle.java
+@@ -33,7 +33,9 @@ import android.view.animation.Interpolator;
+ import com.android.app.animation.Interpolators;
+ import com.android.settingslib.Utils;
+ import com.android.systemui.navigationbar.views.buttons.ButtonInterface;
++import com.android.systemui.Dependency;
+ import com.android.systemui.res.R;
++import com.android.systemui.tuner.TunerService;
+ 
+ public class NavigationHandle extends View implements ButtonInterface {
+ 
+@@ -99,6 +101,32 @@ public class NavigationHandle extends View implements ButtonInterface {
+         }
+     }
+ 
++    private boolean mHandleHidden;
++    private final TunerService.Tunable mHandleTunable = (key, value) -> {
++        mHandleHidden = "1".equals(value);
++        invalidate();
++    };
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        Dependency.get(TunerService.class).addTunable(mHandleTunable, "aura_hide_gesture_handle");
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        Dependency.get(TunerService.class).removeTunable(mHandleTunable);
++        super.onDetachedFromWindow();
++    }
++
++    // Keep the gesture target and window insets unchanged, including during quickswitch.
++    @Override
++    public void draw(Canvas canvas) {
++        if (!mHandleHidden) {
++            super.draw(canvas);
++        }
++    }
++
+     @Override
+     protected void onDraw(Canvas canvas) {
+         super.onDraw(canvas);

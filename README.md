@@ -1,24 +1,35 @@
 # PixelOS 16.2 · Razer Phone 2
 
-**1801 社群正式版 · Android 16 · 2026-12-19**
-僅適用於第二代 Razer Phone（`aura`），不可用於第一代（`cheryl`）。已內建 Google 服務，無需另刷 GApps。公開版不含 Root、Magisk 模組或預先授權的 ADB 金鑰。
+**0419 社群正式版 · Android 16 · 2026-12-19**
 
-[下載 1801 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-fpc-gapps) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/1801/)
+僅適用於第二代 Razer Phone（`aura`），不可用於第一代（`cheryl`）。內建 Google 服務，無需另刷 GApps。公開版不含 Root、Magisk 模組或預先授權的 ADB 金鑰。
+
+[下載 0419 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-chroma-fullscreen) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/20261219-chroma-fullscreen/)
 
 > **刷機前請先備份。** 下方全新安裝流程會清除手機資料，並可能改寫兩個槽位。需要保留另一槽、現有 Root 或手機資料時，請勿照此流程操作。
 
-## 1801 修正了什麼？
+## 0419 版更新內容
 
-相較於 1028 版，這次主要修正待機後的指紋喚醒，並新增 Google 地圖。
+### 解鎖後恢復 Chroma 背蓋燈
 
-- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/1801/patches/09-fpc.patch)
-- **Google 應用程式**：新增 Google 地圖，保留 Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人與日曆。受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
+在「設定 → 雷蛇 Logo 燈」開啟背燈與鎖定時關燈選項。舊版有時在解鎖動畫結束前就判斷手機仍處於鎖定狀態，導致背燈一直熄滅。新版會監聽鎖定狀態的變化，必要時再次確認，依原本的顏色、亮度與模式恢復燈效。若已再次鎖定，背燈會維持關閉。已實測熄屏後重新解鎖，背蓋燈可正常恢復。
 
-### 沿用前版的修正
+### 隱藏手勢列，讓應用程式延伸至螢幕底部
+
+在「設定 → 系統 → 導覽模式」點選「手勢導覽」旁的齒輪，開啟 **隱藏手勢列並全螢幕顯示**。預設關閉，切換時 Pixel Launcher 會短暫重新啟動，不需重新開機。此功能不會隱藏頂端狀態列。
+
+在 1801 測試機安裝新版元件後，開啟時底部預留空間由 **71 像素降為 0**，關閉後恢復為 71 像素。兩種狀態下，系統保留的底部手勢高度皆為 95 像素，已實測從底部上滑可返回桌面。實際像素值會隨顯示設定而異。
+
+### 延續 1801 版的功能
+
+- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/20261219-chroma-fullscreen/patches/09-fpc.patch)
+- **Google 應用程式**：內建 Google 地圖，保留 Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人與日曆。受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
+
+### 其他相容性修正
 
 | 問題 | 修正內容與測試結果 |
 | --- | --- |
-| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/1801/patches/10-pps.patch) |
+| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/20261219-chroma-fullscreen/patches/10-pps.patch) |
 | 開機卡在 Google 動畫 | 調整舊核心的 BPF 相容性，避免網路服務因缺少映射表而反覆崩潰。測試版已能進入桌面，觸控正常。 |
 | Google 登入頁閃退或停在「正在核對資訊」 | 0830 測試版已能進入帳號輸入頁。1801 測試版已註冊聯絡人與日曆同步服務。 |
 | Dolby 跨使用者權限錯誤、開關與引擎不同步 | 修正權限處理與音效狀態同步。0757 測試版切換開關後，介面與 AudioFlinger 回報一致；1801 測試版確認引擎已啟用。 |
@@ -29,7 +40,8 @@
 **已知限制**
 
 - **安全性**：此版停用 AVB 驗證，請勿重新鎖定開機載入程式。因 Linux 4.9.337 核心的 BPF 相容性限制，未啟用 Android 16 的應用程式區域網路存取限制。這不代表 Wi-Fi 無法使用。
-- **簽章與升級**：1801 沿用 1028 公開版的專案簽章，與測試版不同。同源測試版曾在 A 槽保留資料升級，但重新簽署的公開版尚未另行實機刷入，也未驗證從 1028 保留資料升級。
+- **簽章與升級**：沿用 1801 公開版的專案簽章，與測試版不同。尚未驗證從 1801 保留資料升級。請勿從測試版或其他 ROM 直接保留資料刷入。
+- **驗證範圍**：背蓋燈與全螢幕手勢均在更新元件後的 1801 測試機上通過驗證，桌面為 Pixel Launcher。完整正式簽章包尚未另行實機刷入。
 
 **仍待實測**
 
@@ -46,9 +58,9 @@
 
 ### 1. 下載並核對檔案
 
-確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [1801 發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-fpc-gapps) 下載以下三個檔案，放在同一個資料夾：
+確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [本版發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-chroma-fullscreen) 下載以下三個檔案，放在同一個資料夾：
 
-- `PixelOS_aura-16.2-20261219-fpc-gapps-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
+- `PixelOS_aura-16.2-20261219-chroma-fullscreen-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
 - `boot.img`：含本版 Recovery 的開機映像檔。
 - `SHA256SUMS`：檔案校驗清單。
 
@@ -56,7 +68,7 @@
 
 ```powershell
 Get-Content .\SHA256SUMS
-Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20261219-fpc-gapps-community.zip -Algorithm SHA256 | Format-List
+Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20261219-chroma-fullscreen-community.zip -Algorithm SHA256 | Format-List
 ```
 
 ### 2. 進入 Recovery
@@ -86,7 +98,7 @@ fastboot flash boot boot.img
 3. 在電腦執行 `adb devices`，確認唯一的裝置狀態為 `sideload`，再執行：
 
    ```sh
-   adb sideload PixelOS_aura-16.2-20261219-fpc-gapps-community.zip
+   adb sideload PixelOS_aura-16.2-20261219-chroma-fullscreen-community.zip
    ```
 
 4. 以手機 Recovery 顯示的安裝結果為準。若簽章驗證失敗或出現安裝錯誤，請停止，核對機型、Recovery 版本及 ZIP 校驗值，不要略過驗證。
@@ -94,7 +106,7 @@ fastboot flash boot boot.img
 
 ### 4. 確認版本
 
-1801 是打包版本號，系統顯示 **1757** 屬正常現象。開啟 USB 偵錯並授權電腦後，可執行 `adb shell getprop ro.custom.version`，預期結果為 `PixelOS_aura-16.2-20261218-1757`。
+開啟 USB 偵錯並授權電腦後，執行 `adb shell getprop ro.custom.version`，應顯示 `PixelOS_aura-16.2-20261219-0419`。
 
 ## 常用功能在哪裡？
 
@@ -102,9 +114,11 @@ fastboot flash boot boot.img
 - **音效**：從應用程式清單開啟 **Dolby Atmos**，可選動態、電影、音樂或自訂模式。
 - **microSD**：在「設定 → 儲存空間」選取記憶卡。**改成內部儲存空間會格式化整張卡**，請先備份。若原本已設為內部儲存卻無法掛載，請先保留手機資料與卡片原狀，不要重新格式化。
 
-## 1801 原始碼
+## 原始碼與歷史版本
 
-[裝置樹](source/1801/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/1801/patches/) · [建置說明](source/1801/)
+[裝置樹](source/20261219-chroma-fullscreen/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/20261219-chroma-fullscreen/patches/) · [建置說明](source/20261219-chroma-fullscreen/)
+
+[從 1801 升級原始碼的三份補丁](source/20261219-chroma-fullscreen/from-1801/) · [1801 原始碼](source/1801/) · [1801 發行頁](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-fpc-gapps)
 
 ## 回報問題
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aura_hide_gesture_handle">隐藏手势条并全屏显示</string>
+    <string name="aura_hide_gesture_handle_summary">应用延伸到屏幕底部，滑动手势仍可用。切换时桌面会短暂重启。</string>
+</resources>

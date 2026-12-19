@@ -1,0 +1,131 @@
+diff --git a/res/values-zh-rCN/aura_navigation.xml b/res/values-zh-rCN/aura_navigation.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..0287a1d557bad5edd2a53d313d3e618a9cccb65b
+--- /dev/null
++++ b/res/values-zh-rCN/aura_navigation.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="aura_hide_gesture_handle">隐藏手势条并全屏显示</string>
++    <string name="aura_hide_gesture_handle_summary">应用延伸到屏幕底部，滑动手势仍可用。切换时桌面会短暂重启。</string>
++</resources>
+diff --git a/res/values-zh-rTW/aura_navigation.xml b/res/values-zh-rTW/aura_navigation.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..02c881bce98805ed2280aa591d2dd4a02235f4a6
+--- /dev/null
++++ b/res/values-zh-rTW/aura_navigation.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="aura_hide_gesture_handle">隱藏手勢列並全螢幕顯示</string>
++    <string name="aura_hide_gesture_handle_summary">應用程式延伸至螢幕底部，滑動手勢仍可使用。切換時桌面會短暫重新啟動。</string>
++</resources>
+diff --git a/res/values/aura_navigation.xml b/res/values/aura_navigation.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..a12e2ff59e8983020fac154a9d55137c620a7b44
+--- /dev/null
++++ b/res/values/aura_navigation.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="aura_hide_gesture_handle">Hide gesture bar and extend apps to the bottom</string>
++    <string name="aura_hide_gesture_handle_summary">Swipe gestures still work. The launcher will briefly restart.</string>
++</resources>
+diff --git a/res/xml/gesture_navigation_settings.xml b/res/xml/gesture_navigation_settings.xml
+index d2719853346be4d34d6db87e1702868bf50004ff..83d5833a40c0f286e3a609044d177e2c6f39307b 100644
+--- a/res/xml/gesture_navigation_settings.xml
++++ b/res/xml/gesture_navigation_settings.xml
+@@ -23,6 +23,12 @@
+     android:title="@string/gesture_settings_activity_title"
+     settings:keywords="@string/keywords_gesture_navigation_settings">
+ 
++    <com.android.settings.custom.preference.SecureSettingSwitchPreference
++        android:key="aura_hide_gesture_handle"
++        android:title="@string/aura_hide_gesture_handle"
++        android:summary="@string/aura_hide_gesture_handle_summary"
++        android:defaultValue="false" />
++
+     <PreferenceCategory
+         android:persistent="false">
+ 
+diff --git a/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java b/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java
+index 0f11ff3bf5a52cb119bd7be24f5529d4c8311305..d0fb6afe19767d2709f210fa465b9f689866dd50 100644
+--- a/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java
++++ b/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java
+@@ -19,6 +19,10 @@ package com.android.settings.gestures;
+ import android.app.settings.SettingsEnums;
+ import android.content.Context;
+ import android.content.Intent;
++import android.content.om.FabricatedOverlay;
++import android.content.om.OverlayInfo;
++import android.content.om.OverlayManager;
++import android.content.om.OverlayManagerTransaction;
+ import android.content.res.Resources;
+ import android.content.res.TypedArray;
+ import android.os.Bundle;
+@@ -86,6 +90,65 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
+         initSliderPreference(LEFT_EDGE_SEEKBAR_KEY);
+         initSliderPreference(RIGHT_EDGE_SEEKBAR_KEY);
+         initTutorialButton();
++
++        final androidx.preference.TwoStatePreference handle =
++                findPreference("aura_hide_gesture_handle");
++        if (handle != null) {
++            if (!setLauncherHandleHidden(handle.isChecked())) {
++                handle.setChecked(false);
++            }
++            handle.setOnPreferenceChangeListener((pref, value) ->
++                    setLauncherHandleHidden((Boolean) value));
++        }
++    }
++
++    private boolean hasFullscreenTaskbar(Context context, String target)
++            throws android.content.pm.PackageManager.NameNotFoundException {
++        Resources res = context.getPackageManager().getResourcesForApplication(target);
++        int id = res.getIdentifier("taskbar_stashed_size", "dimen", target);
++        return id != 0 && res.getDimensionPixelSize(id) == 0;
++    }
++
++    // Android 16 draws the phone taskbar in Pixel Launcher, not always in SystemUI.
++    private boolean setLauncherHandleHidden(boolean hidden) {
++        final Context context = requireContext();
++        final OverlayManager manager = context.getSystemService(OverlayManager.class);
++        final String target = "com.google.android.apps.nexuslauncher";
++        final FabricatedOverlay overlay = new FabricatedOverlay.Builder(
++                context.getPackageName(), "AuraGestureHandle", target).build();
++        try {
++            final OverlayInfo current = manager.getOverlayInfo(overlay.getIdentifier(),
++                    android.os.Process.myUserHandle());
++            if (!hidden && (current == null || !current.isEnabled())) return true;
++            if (hidden && current != null && current.isEnabled()
++                    && hasFullscreenTaskbar(context, target)) return true;
++            final OverlayManagerTransaction.Builder tx = new OverlayManagerTransaction.Builder();
++            if (hidden) {
++                // Only collapse the phone gesture frame. Do not shrink the swipe detector.
++                overlay.setResourceValue(target + ":dimen/taskbar_stashed_size",
++                        0f, android.util.TypedValue.COMPLEX_UNIT_DIP, null);
++                for (String tone : new String[]{"light", "dark"}) {
++                    overlay.setResourceValue(target + ":color/taskbar_stashed_handle_"
++                            + tone + "_color", android.util.TypedValue.TYPE_INT_COLOR_ARGB8,
++                            android.graphics.Color.TRANSPARENT, null);
++                }
++                tx.registerFabricatedOverlay(overlay);
++            }
++            manager.commit(tx.setEnabled(overlay.getIdentifier(), hidden).build());
++            final OverlayInfo result = manager.getOverlayInfo(overlay.getIdentifier(),
++                    android.os.Process.myUserHandle());
++            if (result == null || result.isEnabled() != hidden) return false;
++            // The launcher caches its taskbar height until the process is recreated.
++            final int uid = context.getPackageManager().getPackageUid(target, 0);
++            android.app.ActivityManager.getService().killApplication(target,
++                    android.os.UserHandle.getAppId(uid), context.getUserId(),
++                    "Gesture bar layout changed",
++                    android.app.ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE);
++            return true;
++        } catch (Exception e) {
++            android.util.Log.e(TAG, "Cannot change Pixel Launcher gesture bar", e);
++            return false;
++        }
+     }
+ 
+     @Override
