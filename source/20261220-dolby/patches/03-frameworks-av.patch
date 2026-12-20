@@ -1,0 +1,32 @@
+diff --git a/media/libaudioclient/AudioSystem.cpp b/media/libaudioclient/AudioSystem.cpp
+index 7e59d9e60702f2069e859b563db801760e969275..2897638537f0732deff8f9de40ef6df674862ff8 100644
+--- a/media/libaudioclient/AudioSystem.cpp
++++ b/media/libaudioclient/AudioSystem.cpp
+@@ -1157,6 +1157,12 @@ void AudioSystem::onNewAudioModulesAvailable() {
+     aps->onNewAudioModulesAvailable();
+ }
+ 
++status_t AudioSystem::setDeviceConnectionState(audio_policy_dev_state_t state,
++                                               const android::media::audio::common::AudioPort& port,
++                                               audio_format_t encodedFormat) {
++    return setDeviceConnectionState(state, port, encodedFormat, false /* deviceSwitch */);
++}
++
+ status_t AudioSystem::setDeviceConnectionState(audio_policy_dev_state_t state,
+                                                const android::media::audio::common::AudioPort& port,
+                                                audio_format_t encodedFormat, bool deviceSwitch) {
+diff --git a/media/libaudioclient/include/media/AudioSystem.h b/media/libaudioclient/include/media/AudioSystem.h
+index a7c7a39265ba8bd7a457fc8272fced3310fd900d..9c2389ac5babd2281d6a2e023b04aa6a5f84abde 100644
+--- a/media/libaudioclient/include/media/AudioSystem.h
++++ b/media/libaudioclient/include/media/AudioSystem.h
+@@ -296,6 +296,10 @@ public:
+     // IAudioPolicyService interface (see AudioPolicyInterface for method descriptions)
+     //
+     static void onNewAudioModulesAvailable();
++    // Legacy ABI used by the 32-bit Aura wireless display service.
++    static status_t setDeviceConnectionState(audio_policy_dev_state_t state,
++                                             const android::media::audio::common::AudioPort& port,
++                                             audio_format_t encodedFormat);
+     static status_t setDeviceConnectionState(audio_policy_dev_state_t state,
+                                              const android::media::audio::common::AudioPort& port,
+                                              audio_format_t encodedFormat,

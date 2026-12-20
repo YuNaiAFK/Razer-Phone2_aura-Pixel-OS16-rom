@@ -1,0 +1,64 @@
+diff --git a/local-oem/Android.bp b/local-oem/Android.bp
+index 2865c24f8454eb7de78b3979553b2a780a4422a7..36b057b174aec84bee66f5921051e81eed1d8fce 100644
+--- a/local-oem/Android.bp
++++ b/local-oem/Android.bp
+@@ -58,7 +58,19 @@ cc_prebuilt_library_shared {
+     check_elf_files: false,
+     compile_multilib: "64",
+     arch: {
+-        arm64: { srcs: ["blobs/vendor/lib64/libdlbdsservice.so"] },
++        arm64: { srcs: ["blobs/compat/libdlbdsservice.so"] },
++    },
++}
++
++cc_prebuilt_library_shared {
++    name: "aura_libaura_dax28_foundation",
++    stem: "libaura_dax28_foundation",
++    vendor: true,
++    strip: { none: true },
++    check_elf_files: false,
++    compile_multilib: "64",
++    arch: {
++        arm64: { srcs: ["blobs/compat/libaura_dax28_foundation.so"] },
+     },
+ }
+ 
+diff --git a/local-oem/oem.mk b/local-oem/oem.mk
+index 7688aaff669ef1027c7d7a8c6f7720602b853e97..85fc0a82c3294329ed0069d0fd6a6740f6a0c5c8 100644
+--- a/local-oem/oem.mk
++++ b/local-oem/oem.mk
+@@ -1,4 +1,4 @@
+-PRODUCT_PACKAGES += AuraRazerCamera AuraDaxUI AuradaxService aura_vendor.dolby.hardware.dms@1.0 aura_vendor.dolby.hardware.dms@1.0-impl aura_libdlbdsservice aura_libdapparamstorage aura_libswdap aura_vendor.dolby.hardware.dms@1.0-service
++PRODUCT_PACKAGES += AuraRazerCamera AuraDaxUI AuradaxService aura_vendor.dolby.hardware.dms@1.0 aura_vendor.dolby.hardware.dms@1.0-impl aura_libdlbdsservice aura_libaura_dax28_foundation aura_libdapparamstorage aura_libswdap aura_vendor.dolby.hardware.dms@1.0-service
+ PRODUCT_COPY_FILES += device/razer/aura/local-oem/blobs/vendor/etc/dolby/dax-default.xml:vendor/etc/dolby/dax-default.xml
+ PRODUCT_COPY_FILES += device/razer/aura/local-oem/blobs/vendor/etc/init/vendor.dolby.hardware.dms@1.0-service.rc:vendor/etc/init/vendor.dolby.hardware.dms@1.0-service.rc
+ PRODUCT_COPY_FILES += device/razer/aura/local-oem/blobs/system/system/etc/permissions/com.dolby.daxservice.xml:system/etc/permissions/com.dolby.daxservice.xml
+diff --git a/local-oem/prepare-dax.py b/local-oem/prepare-dax.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..595cce1b768dee7a955b2d0d23e01e45076520c4
+--- /dev/null
++++ b/local-oem/prepare-dax.py
+@@ -0,0 +1,23 @@
++"""Build the private Pie DMS dependency without changing the platform ABI."""
++from pathlib import Path
++import subprocess
++
++base = Path(__file__).resolve().parent / "blobs"
++out = base / "compat"
++out.mkdir(exist_ok=True)
++old = "libstagefright_foundation.so"
++new = "libaura_dax28_foundation.so"
++service = "libdlbdsservice.so"
++for src, dst, tag in [
++    (base / "vendor/lib64" / service, service, "(NEEDED)"),
++    (base / "system/system/lib64/vndk-28" / old, new, "(SONAME)"),
++]:
++    data = src.read_bytes()
++    marker = old.encode() + b"\0"
++    if data.count(marker) != 1:
++        raise ValueError(f"Unexpected Pie input: {src}")
++    target = out / dst
++    target.write_bytes(data.replace(marker, new.encode().ljust(len(marker), b"\0")))
++    entries = subprocess.check_output(["readelf", "-d", target], text=True)
++    if not any(tag in line and f"[{new}]" in line for line in entries.splitlines()):
++        raise ValueError(f"Invalid dynamic entry: {target}")

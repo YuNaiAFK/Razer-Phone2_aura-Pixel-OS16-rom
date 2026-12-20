@@ -1,0 +1,76 @@
+diff --git a/core/java/android/app/ContextImpl.java b/core/java/android/app/ContextImpl.java
+index f4298254a1b134ef4ce3621729d44d95dd573e91..ef783ea832fb22f73e7d0e42b4b6b4803e78eeb2 100644
+--- a/core/java/android/app/ContextImpl.java
++++ b/core/java/android/app/ContextImpl.java
+@@ -633,7 +633,70 @@ class ContextImpl extends Context {
+                 mSharedPrefsPaths.put(name, file);
+             }
+         }
+-        return getSharedPreferences(file, mode);
++        SharedPreferences prefs = getSharedPreferences(file, mode);
++        if ("dap_settings_default".equals(name) && "aura".equals(Build.DEVICE)
++                && "com.dolby.daxservice".equals(mBasePackageName)
++                && mBasePackageName.equals(ActivityThread.currentPackageName())
++                && getApplicationInfo().isPrivilegedApp()
++                && getApplicationInfo().targetSdkVersion == 28
++                && UserHandle.myUserId() == UserHandle.USER_SYSTEM
++                && getUserId() == UserHandle.USER_SYSTEM && isCredentialProtectedStorage()) {
++            AuraDaxProfile.attach(prefs);
++        }
++        return prefs;
++    }
++
++    // Pie DAX restores dsProfile from its own cache, but its UI writes to DMS.
++    // Observe the shared effect below both stock clients; never take control or
++    // write to the engine. Read back the committed profile, not the UI request.
++    private static final class AuraDaxProfile {
++        private static AuraDaxProfile sInstance;
++        private final Handler mHandler = new Handler(android.os.Looper.getMainLooper());
++        private final SharedPreferences mPrefs;
++        private final android.media.audiofx.AudioEffect mEffect;
++        private final Runnable mRefresh = this::refresh;
++
++        static synchronized void attach(SharedPreferences prefs) {
++            if (sInstance != null) return;
++            try {
++                sInstance = new AuraDaxProfile(prefs);
++            } catch (RuntimeException e) {
++                android.util.Log.w("AuraDax", "Profile observer unavailable", e);
++            }
++        }
++
++        private AuraDaxProfile(SharedPreferences prefs) {
++            mPrefs = prefs;
++            mEffect = new android.media.audiofx.AudioEffect(
++                    java.util.UUID.fromString("ec7178ec-e5e1-4432-a3f4-4657e6795210"),
++                    java.util.UUID.fromString("9d4921da-8225-4f29-aefa-39537a04bcaa"), -2, 0);
++            mEffect.setParameterListener((effect, status, param, value) -> {
++                if (status == 0) scheduleRefresh();
++            });
++            refresh();
++            scheduleRefresh();
++        }
++
++        private void scheduleRefresh() {
++            mHandler.removeCallbacks(mRefresh);
++            mHandler.postDelayed(mRefresh, 350);
++        }
++
++        private void refresh() {
++            try {
++                byte[] response = new byte[12];
++                java.nio.ByteBuffer packet = java.nio.ByteBuffer.wrap(response)
++                        .order(java.nio.ByteOrder.LITTLE_ENDIAN);
++                packet.putInt(0, 0x0a000000);
++                if (mEffect.getParameter(0x0a000005, response) != response.length) return;
++                int profile = packet.getInt(0);
++                if (profile >= 0 && profile <= 3 && mPrefs.getInt("dsProfile", -1) != profile) {
++                    mPrefs.edit().putInt("dsProfile", profile).apply();
++                }
++            } catch (RuntimeException e) {
++                android.util.Log.w("AuraDax", "Keeping cached profile", e);
++            }
++        }
+     }
+ 
+     @Override
