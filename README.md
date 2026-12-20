@@ -1,14 +1,32 @@
 # PixelOS 16.2 · Razer Phone 2
 
-**0607 社群正式版 · Android 16 · 2026-12-20**
+**0923 社群正式版 · Android 16 · 2026-12-20**
 
 僅適用於第二代 Razer Phone（`aura`），不可用於第一代（`cheryl`）。內建 Google 服務，無需另刷 GApps。公開版不含 Root、Magisk 模組或預先授權的 ADB 金鑰。
 
-[下載 0607 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-dolby) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/20261220-dolby/)
+[下載 0923 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-sd-icons) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/20261220-sd-icons/)
 
 > **刷機前請先備份。** 下方全新安裝流程會清除手機資料，並可能改寫兩個槽位。需要保留另一槽、現有 Root 或手機資料時，請勿照此流程操作。
 
-## 0607 版更新內容：Dolby 模式記憶
+## 0923 更新：重新開機後保留 microSD 應用程式的桌面圖示
+
+將 microSD 設為內部儲存空間後，裝在卡上的應用程式有時仍在應用程式抽屜裡，桌面或資料夾中的圖示卻在重新開機後消失。原因是 Pixel Launcher 讀取桌面配置時，系統已知道應用程式安裝在哪裡，卻還沒載入它的啟動入口。
+
+0923 會在載入完成前將這類應用程式標示為「暫時無法使用」，讓 Pixel Launcher 保留圖示位置。記憶卡載入完成後，系統會通知桌面更新。**舊版已刪除的圖示需要從應用程式抽屜重新拖回一次。** 不必為此重新格式化記憶卡。
+
+### 0923 實機測試結果
+
+測試裝置為 Razer Phone 2（Pixel Launcher），使用已設為內部儲存空間的 microSD。
+
+| 測試項目 | 實測結果 |
+| --- | --- |
+| 0607 重現問題 | 重新開機後，網易雲音樂的圖示從桌面資料夾消失。桌面記錄顯示當時找不到啟動入口，記憶卡載入完成後又能正常解析。 |
+| 0923 重新開機並首次解鎖 | 重新放回的網易雲音樂圖示仍在原資料夾。系統記錄確認載入期間有暫緩回報可用狀態，之後記憶卡正常掛載。 |
+| 比對桌面配置 | 比對 3 個安裝在 microSD 上的應用程式重啟前後的桌面記錄，頁面、格位、所屬資料夾及排列順序均未改變。 |
+
+實測使用 0923 測試簽章版，僅更新 A 槽的系統映像。下方教學是**完整包全新安裝**，會清除資料，不是這次測試所用的升級方式。
+
+## 延續 0607 的功能：Dolby 模式記憶
 
 在 **Dolby Atmos → 自訂** 調好音效後，切回音樂播放器，舊版可能會跳回「動態」。本版為 Dolby 服務內建獨立的原廠相容程式庫，並在主使用者的服務讀取偏好及音效參數變動時，從引擎讀回模式。只同步模式編號，不改寫等化器設定。
 
@@ -47,14 +65,14 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 ### 延續 1801 版的功能
 
-- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/20261220-dolby/patches/09-fpc.patch)
+- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/20261220-sd-icons/patches/09-fpc.patch)
 - **Google 應用程式**：內建 Google 地圖，保留 Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人與日曆。受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
 
 ### 其他相容性修正
 
 | 問題 | 修正內容與測試結果 |
 | --- | --- |
-| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/20261220-dolby/patches/10-pps.patch) |
+| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/20261220-sd-icons/patches/10-pps.patch) |
 | 開機卡在 Google 動畫 | 調整舊核心的 BPF 相容性，避免網路服務因缺少映射表而反覆崩潰。測試版已能進入桌面，觸控正常。 |
 | Google 登入頁閃退或停在「正在核對資訊」 | 0830 測試版已能進入帳號輸入頁。1801 測試版已註冊聯絡人與日曆同步服務。 |
 | Dolby 跨使用者權限錯誤、開關與引擎不同步 | 修正權限處理與音效狀態同步。0757 測試版切換開關後，介面與 AudioFlinger 回報一致；1801 測試版確認引擎已啟用。 |
@@ -65,8 +83,8 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 **已知限制**
 
 - **安全性**：此版停用 AVB 驗證，請勿重新鎖定開機載入程式。因 Linux 4.9.337 核心的 BPF 相容性限制，未啟用 Android 16 的應用程式區域網路存取限制。這不代表 Wi-Fi 無法使用。
-- **簽章與升級**：沿用 0419 公開版的專案簽章，與測試版不同。尚未驗證從 0419 保留資料升級。請勿從測試版或其他 ROM 直接保留資料刷入。
-- **驗證範圍**：0419 與 0607 的實機測試均使用測試簽章版，保留原有的 Magisk 開機映像與使用者資料。公開下載的正式簽章包尚未另行刷入實機。
+- **簽章與升級**：沿用 0607 公開版的專案簽章，與測試版不同。尚未驗證從 0607 保留資料升級。請勿從測試版或其他 ROM 直接保留資料刷入。
+- **驗證範圍**：0419、0607 與 0923 的實機測試均使用測試簽章版，保留原有的 Magisk 開機映像與使用者資料。公開下載的正式簽章包尚未另行刷入實機。
 
 **仍待實測**
 
@@ -83,9 +101,9 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 ### 1. 下載並核對檔案
 
-確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [本版發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-dolby) 下載以下三個檔案，放在同一個資料夾：
+確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [本版發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-sd-icons) 下載以下三個檔案，放在同一個資料夾：
 
-- `PixelOS_aura-16.2-20261220-dolby-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
+- `PixelOS_aura-16.2-20261220-sd-icons-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
 - `boot.img`：含本版 Recovery 的開機映像檔。
 - `SHA256SUMS`：檔案校驗清單。
 
@@ -93,7 +111,7 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 ```powershell
 Get-Content .\SHA256SUMS
-Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20261220-dolby-community.zip -Algorithm SHA256 | Format-List
+Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20261220-sd-icons-community.zip -Algorithm SHA256 | Format-List
 ```
 
 ### 2. 進入 Recovery
@@ -123,7 +141,7 @@ fastboot flash boot boot.img
 3. 在電腦執行 `adb devices`，確認唯一的裝置狀態為 `sideload`，再執行：
 
    ```sh
-   adb sideload PixelOS_aura-16.2-20261220-dolby-community.zip
+   adb sideload PixelOS_aura-16.2-20261220-sd-icons-community.zip
    ```
 
 4. 以手機 Recovery 顯示的安裝結果為準。若簽章驗證失敗或出現安裝錯誤，請停止，核對機型、Recovery 版本及 ZIP 校驗值，不要略過驗證。
@@ -131,7 +149,7 @@ fastboot flash boot boot.img
 
 ### 4. 確認版本
 
-開啟 USB 偵錯並授權電腦後，執行 `adb shell getprop ro.custom.version`，應顯示 `PixelOS_aura-16.2-20261220-0607`。
+開啟 USB 偵錯並授權電腦後，執行 `adb shell getprop ro.custom.version`，應顯示 `PixelOS_aura-16.2-20261220-0923`。
 
 ## 常用功能在哪裡？
 
@@ -141,9 +159,9 @@ fastboot flash boot boot.img
 
 ## 原始碼與歷史版本
 
-[裝置樹](source/20261220-dolby/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/20261220-dolby/patches/) · [建置說明](source/20261220-dolby/)
+[裝置樹](source/20261220-sd-icons/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/20261220-sd-icons/patches/) · [建置說明](source/20261220-sd-icons/)
 
-[從 0419 更新的兩份原始碼補丁](source/20261220-dolby/from-0419/) · [0419 原始碼](source/20261219-chroma-fullscreen/) · [0419 發行頁](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261219-chroma-fullscreen)
+[從 0607 更新的原始碼補丁](source/20261220-sd-icons/from-0607/frameworks-base.patch) · [0607 原始碼](source/20261220-dolby/) · [0607 發行頁](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-dolby)
 
 ## 回報問題
 

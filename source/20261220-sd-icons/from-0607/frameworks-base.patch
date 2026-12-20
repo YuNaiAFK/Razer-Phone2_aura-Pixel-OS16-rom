@@ -1,0 +1,27 @@
+diff --git a/services/core/java/com/android/server/pm/LauncherAppsService.java b/services/core/java/com/android/server/pm/LauncherAppsService.java
+index e1b99fae2065096e6a8805d579e6a7c7f9924d7d..7e3bc39c880363abeae01a1b9b7c08c86ada53f6 100644
+--- a/services/core/java/com/android/server/pm/LauncherAppsService.java
++++ b/services/core/java/com/android/server/pm/LauncherAppsService.java
+@@ -1121,6 +1121,22 @@ public class LauncherAppsService extends SystemService {
+                 final PackageInfo info =
+                         mPackageManagerInternal.getPackageInfo(
+                                 packageName, callingFlag, callingUid, user.getIdentifier());
++                // During adopted-volume scan MATCH_ARCHIVED_PACKAGES can return
++                // settings-only metadata before the APK's activities are registered.
++                // Pixel Launcher treats enabled + no activities as a deleted icon.
++                // Report unavailable so its external-storage branch keeps the item
++                // until the normal packages-available callback refreshes it.
++                if (info != null && "aura".equals(android.os.Build.DEVICE)
++                        && "com.google.android.apps.nexuslauncher".equals(callingPackage)) {
++                    final ApplicationInfo app = info.applicationInfo;
++                    final int external = ApplicationInfo.FLAG_INSTALLED
++                            | ApplicationInfo.FLAG_EXTERNAL_STORAGE;
++                    if ((app.flags & external) == external && !app.isArchived
++                            && app.volumeUuid != null && app.sourceDir == null) {
++                        Slog.d(TAG, "Deferring launcher availability for " + packageName);
++                        return false;
++                    }
++                }
+                 return info != null
+                         && (info.applicationInfo.enabled || info.applicationInfo.isArchived);
+             } finally {
