@@ -1,0 +1,231 @@
+diff --git a/bpf/headers/include/bpf/BpfUtils.h b/bpf/headers/include/bpf/BpfUtils.h
+index 2cf1d0635069014cb0fb74be6a1c7681e67ba081..da0df3af083d0781a218f3d4d8459b9568604bc2 100644
+--- a/bpf/headers/include/bpf/BpfUtils.h
++++ b/bpf/headers/include/bpf/BpfUtils.h
+@@ -35,6 +35,12 @@
+ namespace android {
+ namespace bpf {
+ 
++// Aura keeps the LTS 4.9 cgroup BPF ABI and has no JIT or object-ID APIs.
++static inline bool isAura49() {
++    return isKernelVersion(4, 9) && isAtLeastKernelVersion(4, 9, 337) &&
++           base::GetProperty("ro.product.device", "") == "aura";
++}
++
+ static inline int get_api_level_full() {
+     // This fetches/parses 'ro.build.version.sdk' system property.
+     const int api_level = android_get_device_api_level();
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 238864798b76c1d0ee0f6904d283da56732f330e..aad931e8e4409fc9b425ecfa4aaee3a35301abb1 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -1387,7 +1387,7 @@ static bool loadObject(const char* const progPath, const bool useLibbpf = false)
+ #define BPFROOT APEXROOT "/etc/bpf/mainline/"
+ 
+ static bool loadAllObjects() {
+-    bool libbpf = isAtLeast26Q1 || useLibBpf;
++    bool libbpf = !isAura49() && (isAtLeast26Q1 || useLibBpf);
+     if (!loadObject(BPFROOT "offload.o")) return false;
+     if (!loadObject(BPFROOT "test.o", libbpf)) return false;
+     if (isAtLeastT) {
+@@ -1603,6 +1603,7 @@ static int doLoad(char** argv, char * const envp[]) {
+     }
+ 
+     logTetheringApexVersion();
++    if (isAura49()) ALOGI("Aura 4.9: using legacy cgroup BPF programs");
+ 
+     // both S and T require kernel 4.9 (and eBpf support)
+     // (this also guarantees 'kernelVer' isn't an invalid uninitialized 0)
+@@ -1612,21 +1613,21 @@ static int doLoad(char** argv, char * const envp[]) {
+     }
+ 
+     // U bumps the kernel requirement up to 4.14
+-    if (isAtLeastU && !isAtLeastKernelVersion(4, 14)) {
++    if (isAtLeastU && !isAtLeastKernelVersion(4, 14) && !android::bpf::isAura49()) {
+         ALOGE("Android U requires kernel 4.14.");
+         return 4;
+     }
+ 
+     // V bumps the kernel requirement up to 4.19
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel419
+-    if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
++    if (isAtLeastV && !isAtLeastKernelVersion(4, 19) && !android::bpf::isAura49()) {
+         ALOGE("Android V requires kernel 4.19.");
+         return 5;
+     }
+ 
+     // 25Q2 bumps the kernel requirement up to 5.4
+     // see also: //system/netd/tests/kernel_test.cpp TestKernel54
+-    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4)) {
++    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4) && !android::bpf::isAura49()) {
+         ALOGE("Android 25Q2 requires kernel 5.4.");
+         return 6;
+     }
+@@ -1782,7 +1783,7 @@ static int doLoad(char** argv, char * const envp[]) {
+             isAtLeastKernelVersion(5, 13)) return 23;
+     }
+ 
+-    if (isAtLeastU) {
++    if (isAtLeastU && !isAura49()) {
+         // Note: writing these proc files requires CAP_NET_ADMIN
+         // and sepolicy which is only present on U+,
+         // on Android T and earlier versions they're written from the 'load_bpf_programs'
+@@ -1819,7 +1820,7 @@ static int doLoad(char** argv, char * const envp[]) {
+         if (!createDir("/sys/fs/bpf/loader")) return 31;
+     }
+ 
+-    if (runningAsRoot) {  // implies U QPR3+ and kernel 4.14+
++    if (runningAsRoot && !isAura49()) {  // Object ID iteration requires 4.14+
+         // There should not be any programs or maps yet
+         errno = 0;
+         uint32_t progId = bpfGetNextProgId(0);  // expect 0 with errno == ENOENT
+diff --git a/bpf/netd/BpfHandler.cpp b/bpf/netd/BpfHandler.cpp
+index 7367ec5e979022760611afdf1d4a2512cf1ff94c..3efed2f56d4047f45eb47cf01e9df072eb30a3d4 100644
+--- a/bpf/netd/BpfHandler.cpp
++++ b/bpf/netd/BpfHandler.cpp
+@@ -87,7 +87,7 @@ static Status initPrograms(const char* cg2_path) {
+     }
+ 
+     // U bumps the kernel requirement up to 4.14
+-    if (isAtLeastU && !isAtLeastKernelVersion(4, 14)) {
++    if (isAtLeastU && !isAtLeastKernelVersion(4, 14) && !android::bpf::isAura49()) {
+         return Status("U+ platform with kernel version < 4.14.0 is unsupported");
+     }
+ 
+@@ -97,12 +97,12 @@ static Status initPrograms(const char* cg2_path) {
+     }
+ 
+     // V bumps the kernel requirement up to 4.19
+-    if (isAtLeastV && !isAtLeastKernelVersion(4, 19)) {
++    if (isAtLeastV && !isAtLeastKernelVersion(4, 19) && !android::bpf::isAura49()) {
+         return Status("V+ platform with kernel version < 4.19.0 is unsupported");
+     }
+ 
+     // 25Q2 bumps the kernel requirement up to 5.4
+-    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4)) {
++    if (isAtLeast25Q2 && !isAtLeastKernelVersion(5, 4) && !android::bpf::isAura49()) {
+         return Status("25Q2+ platform with kernel version < 5.4.0 is unsupported");
+     }
+ 
+diff --git a/service/src/com/android/server/BpfNetMaps.java b/service/src/com/android/server/BpfNetMaps.java
+index a96819380c8658d2f9f0202243587161de3e74e9..6fde2d2f7b775a2664cbfb91f86141a09c063f53 100644
+--- a/service/src/com/android/server/BpfNetMaps.java
++++ b/service/src/com/android/server/BpfNetMaps.java
+@@ -351,7 +351,7 @@ public class BpfNetMaps {
+             throw new IllegalStateException("Failed to initialize ingress discard map", e);
+         }
+ 
+-        if (isAtLeast25Q2()) {
++        if (supportsLocalNetAccessMaps()) {
+             if (sLocalNetAccessMap == null) {
+                 sLocalNetAccessMap = getLocalNetAccessMap();
+             }
+@@ -463,8 +463,14 @@ public class BpfNetMaps {
+         }
+     }
+ 
++    /** The aura 4.9 loader uses legacy programs without the two local-network maps. */
++    public static boolean supportsLocalNetAccessMaps() {
++        return isAtLeast25Q2() && !("aura".equals(Build.DEVICE)
++                && Os.uname().release.startsWith("4.9.337"));
++    }
++
+     private void throwIfPre25Q2(final String msg) {
+-        if (!isAtLeast25Q2()) {
++        if (!supportsLocalNetAccessMaps()) {
+             throw new UnsupportedOperationException(msg);
+         }
+     }
+diff --git a/service/src/com/android/server/ConnectivityService.java b/service/src/com/android/server/ConnectivityService.java
+index 27f6dd357d5b6d3283ee6456d52c5dd99bbf4897..a5d5bc5134a6215b491bc2ed966548f33af1938f 100644
+--- a/service/src/com/android/server/ConnectivityService.java
++++ b/service/src/com/android/server/ConnectivityService.java
+@@ -10618,7 +10618,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+             @NonNull final LinkProperties oldLp) {
+ 
+         // The maps are available only after 25Q2 release
+-        if (!BpfNetMaps.isAtLeast25Q2()) {
++        if (!BpfNetMaps.supportsLocalNetAccessMaps()) {
+             return;
+         }
+ 
+@@ -10725,7 +10725,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+      */
+     private void addLocalAddressesToBpfMap(final String iface, final List<IpPrefix> prefixes,
+                                            @Nullable final LinkProperties lp) {
+-        if (!BpfNetMaps.isAtLeast25Q2()) return;
++        if (!BpfNetMaps.supportsLocalNetAccessMaps()) return;
+ 
+         for (IpPrefix prefix : prefixes) {
+             // Add local dnses allow rule To BpfMap before adding the block rule for prefix
+@@ -10755,7 +10755,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+      */
+     private void removeLocalAddressesFromBpfMap(final String iface, final List<IpPrefix> prefixes,
+                                                 @Nullable final LinkProperties lp) {
+-        if (!BpfNetMaps.isAtLeast25Q2()) return;
++        if (!BpfNetMaps.supportsLocalNetAccessMaps()) return;
+ 
+         for (IpPrefix prefix : prefixes) {
+             // The reasoning for prefix length is explained in addLocalAddressesToBpfMap()
+@@ -10777,7 +10777,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+      */
+     private void addLocalDnsesToBpfMap(final String iface, IpPrefix prefix,
+             @Nullable final LinkProperties lp) {
+-        if (!BpfNetMaps.isAtLeast25Q2() || lp == null) return;
++        if (!BpfNetMaps.supportsLocalNetAccessMaps() || lp == null) return;
+ 
+         for (InetAddress dnsServer : lp.getDnsServers()) {
+             // Adds dns allow rule to LocalNetAccessMap for both TCP and UDP protocol at port 53,
+@@ -10801,7 +10801,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
+      */
+     private void removeLocalDnsesFromBpfMap(final String iface, IpPrefix prefix,
+             @Nullable final LinkProperties lp) {
+-        if (!BpfNetMaps.isAtLeast25Q2() || lp == null) return;
++        if (!BpfNetMaps.supportsLocalNetAccessMaps() || lp == null) return;
+ 
+         for (InetAddress dnsServer : lp.getDnsServers()) {
+             // Removes dns allow rule from LocalNetAccessMap for both TCP and UDP protocol
+diff --git a/service/src/com/android/server/connectivity/InterfaceTracker.java b/service/src/com/android/server/connectivity/InterfaceTracker.java
+index c6686afcc2090132bb873212c68d4999ea556242..48e6ebe85d63ef83ea60a1578e4368e12c3af247 100644
+--- a/service/src/com/android/server/connectivity/InterfaceTracker.java
++++ b/service/src/com/android/server/connectivity/InterfaceTracker.java
+@@ -34,7 +34,7 @@ import java.util.Map;
+  */
+ public class InterfaceTracker {
+     static {
+-        if (BpfNetMaps.isAtLeast25Q2()) {
++        if (BpfNetMaps.supportsLocalNetAccessMaps()) {
+             System.loadLibrary("service-connectivity");
+         }
+     }
+diff --git a/service/src/com/android/server/connectivity/PermissionMonitor.java b/service/src/com/android/server/connectivity/PermissionMonitor.java
+index 692567865fc86da38b635a176a8319a0a110fcee..c17a3f82a07e670e2b3e85f2d63c92c2c224dfd2 100755
+--- a/service/src/com/android/server/connectivity/PermissionMonitor.java
++++ b/service/src/com/android/server/connectivity/PermissionMonitor.java
+@@ -249,7 +249,7 @@ public class PermissionMonitor {
+ 
+         public boolean shouldEnforceLocalNetRestrictions(int uid) {
+             // TODO(b/394567896): Update compat change checks for enforcement
+-            return BpfNetMaps.isAtLeast25Q2() &&
++            return BpfNetMaps.supportsLocalNetAccessMaps() &&
+                     CompatChanges.isChangeEnabled(RESTRICT_LOCAL_NETWORK, uid);
+         }
+ 
+@@ -328,7 +328,7 @@ public class PermissionMonitor {
+         mContext = context;
+         mBpfNetMaps = bpfNetMaps;
+         mThread = thread;
+-        if (BpfNetMaps.isAtLeast25Q2()) {
++        if (BpfNetMaps.supportsLocalNetAccessMaps()) {
+             // Local net restrictions is supported as a developer opt-in starting in Android B.
+             // This listener should finish registration by the time the system has completed
+             // boot setup such that any changes to runtime permissions for local network
+@@ -973,7 +973,7 @@ public class PermissionMonitor {
+         ensureRunningOnHandlerThread();
+         // Update uid permission.
+         updateAppIdTrafficPermission(uid);
+-        if (BpfNetMaps.isAtLeast25Q2()) {
++        if (BpfNetMaps.supportsLocalNetAccessMaps()) {
+             mBpfNetMaps.removeUidFromLocalNetBlockMap(uid);
+             if (hasSdkSandbox(uid)) mBpfNetMaps.removeUidFromLocalNetBlockMap(
+                     sProcessShim.toSdkSandboxUid(uid));

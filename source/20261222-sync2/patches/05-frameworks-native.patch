@@ -1,0 +1,30 @@
+diff --git a/libs/gui/BLASTBufferQueue.cpp b/libs/gui/BLASTBufferQueue.cpp
+index 05fbc148d2c99287b4914a7fea2025491fdbb303..907c8ba2b5965a2a39ad992c5cb8063a208de995 100644
+--- a/libs/gui/BLASTBufferQueue.cpp
++++ b/libs/gui/BLASTBufferQueue.cpp
+@@ -28,6 +28,7 @@
+ #include <gui/BufferQueueConsumer.h>
+ #include <gui/BufferQueueCore.h>
+ #include <gui/BufferQueueProducer.h>
++#include <limits.h>
+ #include <sys/epoll.h>
+ #include <sys/eventfd.h>
+ 
+@@ -1469,6 +1470,17 @@ status_t BufferReleaseReader::readBlocking(ReleaseCallbackId& outId, sp<Fence>&
+     do {
+         eventCount = epoll_pwait2(mEpollFd.get(), &event, 1 /*maxevents*/,
+                                   timespec ? &(*timespec) : nullptr, nullptr /*sigmask*/);
++        if (eventCount == -1 && errno == ENOSYS) {
++            // Older kernels only expose millisecond waits. Round up without
++            // overflowing long timeouts or turning a short wait into a poll.
++            int timeoutMs = -1;
++            if (timeout >= 0) {
++                constexpr nsecs_t kNsPerMs = 1000000;
++                const auto ms = timeout / kNsPerMs + (timeout % kNsPerMs != 0);
++                timeoutMs = ms > INT_MAX ? INT_MAX : static_cast<int>(ms);
++            }
++            eventCount = epoll_wait(mEpollFd.get(), &event, 1, timeoutMs);
++        }
+     } while (eventCount == -1 && errno == EINTR);
+ 
+     if (eventCount == -1) {

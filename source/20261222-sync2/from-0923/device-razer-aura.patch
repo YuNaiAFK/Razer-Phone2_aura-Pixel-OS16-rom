@@ -1,0 +1,14 @@
+diff --git a/vendor.prop b/vendor.prop
+index b3d6c5d42f839af0b9599ce2852c1a3e5995e20b..6aec2afee9be010febc08cbcff2d845daf6ae520 100644
+--- a/vendor.prop
++++ b/vendor.prop
+@@ -97,6 +97,9 @@ ro.frp.pst=/dev/block/bootdevice/by-name/frp
+ debug.egl.hw=0
+ debug.sf.enable_hwc_vds=1
+ debug.sf.hw=0
++# High refresh: keep the default 2 ms app phase and three-period pipeline.
++# Wake SF 0.5 ms earlier than stock. Early/GL-early inherit this offset.
++debug.sf.high_fps_late_sf_phase_offset_ns=500000
+ persist.sys.sf.native_mode=2
+ persist.sys.sf.color_mode=7
+ ro.hardware.egl=adreno

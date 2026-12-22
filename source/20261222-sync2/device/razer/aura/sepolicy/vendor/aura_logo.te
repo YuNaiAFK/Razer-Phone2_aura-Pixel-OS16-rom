@@ -1,0 +1,5 @@
+
+type sysfs_aura_logo, sysfs_type, fs_type;
+allow system_app sysfs_leds:dir search;
+allow system_app sysfs_aura_logo:file { open write getattr };
+allow qti_init_shell sysfs_aura_logo:file setattr;
