@@ -1,0 +1,31 @@
+//
+// Copyright (C) 2017-2021 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app {
+    name: "AuraParts",
+
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    certificate: "platform",
+    platform_apis: true,
+    privileged: true,
+
+    // Aura has a fixed 3840 MiB system partition including product and system_ext.
+    // Leave optional Pixel packages out of this device's install set.
+    overrides: [
+        "Photos",
+        "PrebuiltGmail",
+        "PixelLiveWallpaperPrebuilt-26000013",
+    ],
+
+    static_libs: [
+        "org.lineageos.settings.resources",
+    ],
+
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+    },
+}

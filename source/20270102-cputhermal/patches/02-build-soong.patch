@@ -1,0 +1,56 @@
+diff --git a/android/package_ctx.go b/android/package_ctx.go
+index ba3ab474069731d14274cc6566ec396be34b46ef..475fa4c7d107a3a13ae703637018bb968a1f93d9 100644
+--- a/android/package_ctx.go
++++ b/android/package_ctx.go
+@@ -233,6 +233,17 @@ func (p PackageContext) PrefixedExistentPathsForSourcesVariable(
+ 	})
+ }
+ 
++// Share the high-memory pool across local JVM tools on memory-constrained hosts.
++func limitJvmRule(cfg Config, name string, params blueprint.RuleParams) blueprint.RuleParams {
++	switch name {
++	case "javac", "turbine", "jarjar", "kotlinc", "kaptStubs", "kotlin-jar-snapshot", "d8", "r8", "d8r8":
++		if params.Pool == nil && !cfg.UseRemoteBuild() && cfg.IsEnvTrue("SOONG_LIMIT_JVM_JOBS") {
++			params.Pool = highmemPool
++		}
++	}
++	return params
++}
++
+ // AndroidStaticRule is an alias for StaticRule.
+ func (p PackageContext) AndroidStaticRule(name string, params blueprint.RuleParams,
+ 	argNames ...string) blueprint.Rule {
+@@ -242,8 +253,8 @@ func (p PackageContext) AndroidStaticRule(name string, params blueprint.RulePara
+ // StaticRule wraps blueprint.StaticRule and provides a default Pool if none is specified.
+ func (p PackageContext) StaticRule(name string, params blueprint.RuleParams,
+ 	argNames ...string) blueprint.Rule {
+-	return p.RuleFunc(name, func(PackageRuleContext) blueprint.RuleParams {
+-		return params
++	return p.RuleFunc(name, func(ctx PackageRuleContext) blueprint.RuleParams {
++		return limitJvmRule(ctx.Config(), name, params)
+ 	}, argNames...)
+ }
+ 
+@@ -265,7 +276,7 @@ func (p PackageContext) AndroidRemoteStaticRule(name string, supports RemoteRule
+ 			params.Pool = localPool
+ 		}
+ 
+-		return params, nil
++		return limitJvmRule(ctx.Config(), name, params), nil
+ 	}, argNames...)
+ }
+ 
+diff --git a/ui/build/soong.go b/ui/build/soong.go
+index c9b303c5bf7c217ebe362c788810a4e031e26333..88c85937cde087c8b3bcc3dfd738e7ed0d896bcc 100644
+--- a/ui/build/soong.go
++++ b/ui/build/soong.go
+@@ -226,6 +226,9 @@ func (pb PrimaryBuilderFactory) primaryBuilderInvocation(config Config) bootstra
+ 
+ 	commonArgs = append(commonArgs, "-l", filepath.Join(pb.config.FileListDir(), "Android.bp.list"))
+ 	invocationEnv := make(map[string]string)
++	if limit, ok := pb.config.Environment().Get("SOONG_GO_MEMLIMIT"); ok && limit != "" {
++		invocationEnv["GOMEMLIMIT"] = limit
++	}
+ 	if pb.debugPort != "" {
+ 		//debug mode
+ 		commonArgs = append(commonArgs, "--delve_listen", pb.debugPort,

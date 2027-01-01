@@ -1,0 +1,114 @@
+android_app_import {
+    name: "AuraRazerCamera",
+    apk: "blobs/system/system/priv-app/RazerCamera/RazerCamera.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    dex_preopt: { enabled: false },
+}
+
+android_app_import {
+    name: "AuraDaxUI",
+    apk: "blobs/system/system/app/DaxUI/DaxUI.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: false,
+    dex_preopt: { enabled: false },
+}
+
+android_app_import {
+    name: "AuradaxService",
+    apk: "blobs/system/system/priv-app/daxService/daxService.apk",
+    presigned: true,
+    preprocessed: true,
+    privileged: true,
+    dex_preopt: { enabled: false },
+}
+
+cc_prebuilt_library_shared {
+    name: "aura_vendor.dolby.hardware.dms@1.0",
+    stem: "vendor.dolby.hardware.dms@1.0",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "both",
+    arch: {
+        arm: { srcs: ["blobs/vendor/lib/vendor.dolby.hardware.dms@1.0.so"] },
+        arm64: { srcs: ["blobs/vendor/lib64/vendor.dolby.hardware.dms@1.0.so"] },
+    },
+}
+
+cc_prebuilt_library_shared {
+    name: "aura_vendor.dolby.hardware.dms@1.0-impl",
+    stem: "vendor.dolby.hardware.dms@1.0-impl",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "64",
+    arch: {
+        arm64: { srcs: ["blobs/vendor/lib64/vendor.dolby.hardware.dms@1.0-impl.so"] },
+    },
+}
+
+cc_prebuilt_library_shared {
+    name: "aura_libdlbdsservice",
+    stem: "libdlbdsservice",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "64",
+    arch: {
+        arm64: { srcs: ["blobs/compat/libdlbdsservice.so"] },
+    },
+}
+
+cc_prebuilt_library_shared {
+    name: "aura_libaura_dax28_foundation",
+    stem: "libaura_dax28_foundation",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "64",
+    arch: {
+        arm64: { srcs: ["blobs/compat/libaura_dax28_foundation.so"] },
+    },
+}
+
+cc_prebuilt_library_shared {
+    name: "aura_libdapparamstorage",
+    stem: "libdapparamstorage",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "both",
+    arch: {
+        arm: { srcs: ["blobs/vendor/lib/libdapparamstorage.so"] },
+        arm64: { srcs: ["blobs/vendor/lib64/libdapparamstorage.so"] },
+    },
+}
+
+cc_prebuilt_library_shared {
+    name: "aura_libswdap",
+    stem: "libswdap",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "both",
+    relative_install_path: "soundfx",
+    arch: {
+        arm: { srcs: ["blobs/vendor/lib/soundfx/libswdap.so"] },
+        arm64: { srcs: ["blobs/vendor/lib64/soundfx/libswdap.so"] },
+    },
+}
+
+cc_prebuilt_binary {
+    name: "aura_vendor.dolby.hardware.dms@1.0-service",
+    stem: "vendor.dolby.hardware.dms@1.0-service",
+    vendor: true,
+    strip: { none: true },
+    check_elf_files: false,
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    srcs: ["blobs/vendor/bin/hw/vendor.dolby.hardware.dms@1.0-service"],
+}
+

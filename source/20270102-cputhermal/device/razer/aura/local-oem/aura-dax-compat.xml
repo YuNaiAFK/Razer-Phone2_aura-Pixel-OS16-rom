@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <!-- The bundled Pie DAX service uses AudioEffect.EFFECT_TYPE_NULL. -->
+    <hidden-api-whitelisted-app package="com.dolby.daxservice" />
+    <hidden-api-whitelisted-app package="com.dolby.daxappui" />
+</config>

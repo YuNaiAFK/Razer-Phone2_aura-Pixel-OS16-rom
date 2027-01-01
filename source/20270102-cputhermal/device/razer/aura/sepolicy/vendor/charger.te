@@ -1,0 +1,5 @@
+allow charger sysfs_wireless_supply:dir search;
+allow charger sysfs_wireless_supply:file r_file_perms;
+
+allow charger_vendor sysfs_wireless_supply:dir r_dir_perms;
+allow charger_vendor sysfs_wireless_supply:file r_file_perms;

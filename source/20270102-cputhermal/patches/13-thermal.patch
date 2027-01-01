@@ -1,0 +1,87 @@
+diff --git a/thermalCommon.cpp b/thermalCommon.cpp
+index d45fa44..8b46d6e 100644
+--- a/thermalCommon.cpp
++++ b/thermalCommon.cpp
+@@ -34,6 +34,7 @@ Copyright (c) 2022-2023 Qualcomm Innovation Center, Inc. All rights reserved.
+ SPDX-License-Identifier: BSD-3-Clause-Clear */
+ 
+ #include <cstdio>
++#include <unistd.h>
+ #include <cinttypes>
+ #include <string>
+ #include <dirent.h>
+@@ -555,6 +556,16 @@ void ThermalCommon::initThreshold(struct therm_sensor& sensor)
+ 	int next_trip, curr_trip, hyst_temp = 0;
+ 
+ 	LOG(DEBUG) << "Entering " <<__func__;
++	// SOC uses a falling threshold. Refresh it on fuel gauge events.
++	if (sensor.t.type == TemperatureType::BCL_PERCENTAGE && !sensor.positiveThresh)
++		return;
++	if (sensor.t.type == TemperatureType::BATTERY) {
++		snprintf(file_name, sizeof(file_name), TRIP_FILE_FORMAT, sensor.tzn);
++		if (access(file_name, F_OK) < 0 && errno == ENOENT) {
++			LOG(INFO) << "Battery has no thermal trips; using power_supply events";
++			return;
++		}
++	}
+ 	if (!sensor.positiveThresh) {
+ 		LOG(ERROR) << "negative temperature ramp for sensor:"<<
+ 			sensor.t.name;
+diff --git a/thermalMonitor.cpp b/thermalMonitor.cpp
+index 57ab90a..505e5c1 100644
+--- a/thermalMonitor.cpp
++++ b/thermalMonitor.cpp
+@@ -44,7 +44,7 @@ SPDX-License-Identifier: BSD-3-Clause-Clear */
+ 
+ #include "thermalMonitor.h"
+ 
+-#define UEVENT_BUF 1024
++#define UEVENT_BUF 4096  // Include the full battery power_supply environment.
+ 
+ #define HYST_FMT "change@/devices/virtual/thermal/thermal_zone%d\n\
+ 	ACTION=change\n\
+@@ -166,6 +166,13 @@ void ThermalMonitor::parse_and_notify(char *inp_buf, ssize_t len)
+ 			return;
+ 	}
+ 
++	// Fuel gauges without thermal trips signal changes through power_supply.
++	if (strstr(buf, " SUBSYSTEM=power_supply ") &&
++	    strstr(buf, " POWER_SUPPLY_NAME=battery ")) {
++		cb("@battery-change", 0);
++		return;
++	}
++
+ 	if (!strstr(buf, "SUBSYSTEM=thermal"))
+ 		return;
+ 
+diff --git a/thermalUtils.cpp b/thermalUtils.cpp
+index fee8972..e700016 100644
+--- a/thermalUtils.cpp
++++ b/thermalUtils.cpp
+@@ -124,6 +124,26 @@ void ThermalUtils::ueventParse(std::string sensor_name, int temp)
+ {
+ 	LOG(DEBUG) << "uevent triggered for sensor: " << sensor_name
+ 		<< std::endl;
++	if (sensor_name == "@battery-change") {
++		std::lock_guard<std::mutex> lock(sens_cb_mutex);
++		for (auto& entry : thermalConfig) {
++			auto& sensor = entry.second;
++			if (sensor.t.type != TemperatureType::BATTERY &&
++			    sensor.t.type != TemperatureType::BCL_PERCENTAGE)
++				continue;
++			if (cmnInst.read_temperature(sensor) <= 0)
++				continue;
++			if (sensor.t.type == TemperatureType::BATTERY) {
++				static bool firstEvent = true;
++				if (firstEvent) {
++					LOG(INFO) << "Battery power_supply refresh: " << sensor.t.value;
++					firstEvent = false;
++				}
++			}
++			Notify(sensor);
++		}
++		return;
++	}
+ 	if (thermalConfig.find(sensor_name) == thermalConfig.end()) {
+ 		LOG(DEBUG) << "sensor is not monitored:" << sensor_name
+ 			<< std::endl;

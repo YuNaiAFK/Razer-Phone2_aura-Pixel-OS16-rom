@@ -1,0 +1,40 @@
+genfscon proc  /sensordata                                                     u:object_r:proc_sensordata:s0
+
+genfscon proc  /wifi_mac                                                       u:object_r:proc_wifi_mac:s0
+
+genfscon sysfs /devices/platform/soc/soc:fpc1020/irq                           u:object_r:sysfs_fingerprint:s0
+genfscon sysfs /devices/platform/soc/soc:fpc1020/wakeup_enable                 u:object_r:sysfs_fingerprint:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032                   u:object_r:sysfs_leds:s0
+
+genfscon sysfs /devices/platform/soc/a98000.i2c/i2c-7/7-0020                   u:object_r:sysfs_sectouch:s0
+
+genfscon sysfs /devices/platform/soc/a600000.ssusb/usb_data_enabled            u:object_r:sysfs_usb_data_enabled:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel0/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel1/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel2/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel3/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel4/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel5/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel6/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel7/brightness u:object_r:sysfs_aura_logo:s0
+
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/leds/lp5523:channel8/brightness u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/memory u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/master_fader1 u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/master_fader_leds u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/run_engine u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/engine1_mode u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/engine2_mode u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/engine3_mode u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/prog_1_start u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/prog_2_start u:object_r:sysfs_aura_logo:s0
+genfscon sysfs /devices/platform/soc/890000.i2c/i2c-3/3-0032/prog_3_start u:object_r:sysfs_aura_logo:s0

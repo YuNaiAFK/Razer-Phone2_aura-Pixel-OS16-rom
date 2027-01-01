@@ -1,0 +1,12 @@
+diff --git a/compatibility_matrices/Android.bp b/compatibility_matrices/Android.bp
+index 8153d8a7ae535be97c32198d7dcb3d0565ee95bd..a54c5bc7173d39053f3c323158949df8683ac00f 100644
+--- a/compatibility_matrices/Android.bp
++++ b/compatibility_matrices/Android.bp
+@@ -94,6 +94,7 @@ vintf_compatibility_matrix {
+         "compatibility_matrix.5.xml",
+     ],
+     kernel_configs: [
++        "kernel_config_q_4.9",
+         "kernel_config_r_5.4",
+     ],
+ }

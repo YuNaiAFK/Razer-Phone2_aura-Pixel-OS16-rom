@@ -1,18 +1,35 @@
 # PixelOS 16.2 · Razer Phone 2
 
-**0212 社群正式版 · Android 16 · 2026-12-22**
+**1601 社群正式版 · Android 16 · 2027-01-02**
 
 僅適用於第二代 Razer Phone（`aura`），不可用於第一代（`cheryl`）。內建 Google 服務，無需另刷 GApps。公開版不含 Root、Magisk 模組或預先授權的 ADB 金鑰。
 
-[下載 0212 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261222-sync2) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/20261222-sync2/)
+[下載 1601 正式版](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20270102-cputhermal) · [已知限制與待驗證項目](#已知限制與待驗證項目) · [刷機教學](#刷機教學) · [原始碼](source/20270102-cputhermal/)
 
 > **刷機前請先備份。** 下方全新安裝流程會清除手機資料，並可能改寫兩個槽位。需要保留另一槽、現有 Root 或手機資料時，請勿照此流程操作。
 
-## 0212 更新：改善 120 Hz 下的應用程式抽屜滑動
+## CPU 分組與溫度回報修正
 
-本版整合第二版幀同步調整（Sync 2）。相較於 0923，系統合成服務 SurfaceFlinger 提早 **0.5 毫秒**喚醒，應用程式的喚醒時間不變。第一版實驗縮短了緩衝流水線，反而增加等待時間，因此第二版恢復原本的三個更新週期。無須另裝模組或調整 CPU、GPU 頻率。
+- **前景與背景程式重新分組**：Android 16 預設的掛載選項不適用於這台手機的 Linux 4.9 核心。現在開機時會用相容方式掛載 cpuset，讓系統能按工作類型分配 CPU。
+- **提早初始化高通效能服務所需的設定**：先設定核心控制、調速器與記憶體頻寬，再啟動硬體服務，不必等到開機完成。
+- **恢復溫度回報**：加入高通 Thermal HAL，保留原有 thermal-engine。電池沒有可寫入的溫度觸發節點，改由供電狀態事件觸發，重新讀取電池溫度與剩餘電量。未提高溫控門檻。
 
-### 120 Hz 實機測試結果
+### Razer Phone 2 實機驗證
+
+| 項目 | 實測結果 |
+| --- | --- |
+| 解鎖後滑動應用程式抽屜，再回到桌面 | Pixel Launcher 主執行緒及 RenderThread 均進入 top-app，可使用 CPU 0–7。 |
+| 背景工作 | 一般背景使用 CPU 0–1，系統背景使用 0–2；兩組都有工作執行。 |
+| 開機日誌 | 本次未再看到因目標初始化未完成而拒絕請求的訊息。 |
+| 溫度通知 | Thermal HAL 已就緒。收到電池事件並回讀 32 °C，未再嘗試寫入不存在的電池觸發節點。 |
+
+實測僅在測試簽章系統更新 `vendor_a`，保留原有開機映像與資料。已比對正式 OTA 內的溫控服務、服務宣告與啟動腳本，與實測版本一致。尚未實機全新安裝正式包，也未測試高溫觸發或長時間負載。
+
+## 延續 0212：改善 120 Hz 下的應用程式抽屜滑動
+
+0212 整合第二版幀同步調整（Sync 2）。相較於 0923，系統合成服務 SurfaceFlinger 提早 **0.5 毫秒**喚醒，應用程式的喚醒時間不變。第一版實驗縮短了緩衝流水線，反而增加等待時間，因此第二版恢復原本的三個更新週期。無須另裝模組或調整 CPU、GPU 頻率。
+
+### 0212 版 120 Hz 實機測試結果
 
 在 Razer Phone 2（1440 × 2560、120 Hz）上，使用 Pixel Launcher，Scene 維持均衡模式。測試者以手指反覆開啟、收起應用程式抽屜，回報第二版滑動更流暢。以下比較 Perfetto 記錄中相同的抽屜繪製場景。
 
@@ -25,7 +42,7 @@
 
 **如何解讀**：這次抽屜滑動的慢幀較少，但等待緩衝區釋放的時間略增。積壓標記表示畫面排隊，不等於掉幀。兩次操作速度及樣本數不同；若納入切換其他畫面的整段桌面記錄，慢幀比例反而從 5.74% 升至 12.04%。兩段操作內容不同，仍需分別測試切換應用程式、長列表及遊戲。
 
-**測試範圍**：實測在 0923 測試簽章系統上僅更新 `vendor_a`，保留原有 Root 與資料。已從本次正式 OTA 提取並核對高更新率設定，正式簽章完整包尚未另行刷入實機。下方全新安裝流程會清除資料。
+**測試範圍**：實測在 0923 測試簽章系統上僅更新 `vendor_a`，保留原有 Root 與資料。已從0212 正式 OTA 提取並核對高更新率設定，正式簽章完整包尚未另行刷入實機。下方全新安裝流程會清除資料。
 
 ## 延續 0923 的功能：重新開機後保留 microSD 應用程式的桌面圖示
 
@@ -84,14 +101,14 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 ### 延續 1801 版的功能
 
-- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/20261222-sync2/patches/09-fpc.patch)
+- **指紋喚醒**：亮起螢幕時，若感測器仍有尚未處理的訊號，驅動會重新通知指紋服務，改善待機後第一次觸碰沒有反應的情況。測試機已記錄兩次辨識成功，尚未確認長時間待機後能否穩定解鎖。[查看核心修正](source/20270102-cputhermal/patches/09-fpc.patch)
 - **Google 應用程式**：內建 Google 地圖，保留 Play 商店、Google Play 服務、Google 服務架構、初始設定精靈、聯絡人與日曆。受系統分割區容量限制，[Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) 和 [Google 相簿](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) 請從 Play 商店安裝。
 
 ### 其他相容性修正
 
 | 問題 | 修正內容與測試結果 |
 | --- | --- |
-| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/20261222-sync2/patches/10-pps.patch) |
+| USB PD／PPS 升壓異常、充電中斷 | 依手機受電規格限制電流請求，避免將充電器提供的 5 A 直接交給驅動。保留溫控與電池保護。同一款充電器短測時，手機端輸入峰值由 4.43 W 提升至 18.90 W，並非持續功率。[查看補丁](source/20270102-cputhermal/patches/10-pps.patch) |
 | 開機卡在 Google 動畫 | 調整舊核心的 BPF 相容性，避免網路服務因缺少映射表而反覆崩潰。測試版已能進入桌面，觸控正常。 |
 | Google 登入頁閃退或停在「正在核對資訊」 | 0830 測試版已能進入帳號輸入頁。1801 測試版已註冊聯絡人與日曆同步服務。 |
 | Dolby 跨使用者權限錯誤、開關與引擎不同步 | 修正權限處理與音效狀態同步。0757 測試版切換開關後，介面與 AudioFlinger 回報一致；1801 測試版確認引擎已啟用。 |
@@ -101,8 +118,10 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 **已知限制**
 
+- **調度日誌**：開機初期仍會記錄 cpuset 首次掛載失敗，隨後由裝置腳本完成相容掛載。高通服務仍會記錄 KPM 節點缺失、無效的叢集編號 2，以及不支援頻率聚合。實測確認分組生效，尚未量化對耗電與幀率的影響。
+
 - **安全性**：此版停用 AVB 驗證，請勿重新鎖定開機載入程式。因 Linux 4.9.337 核心的 BPF 相容性限制，未啟用 Android 16 的應用程式區域網路存取限制。這不代表 Wi-Fi 無法使用。
-- **簽章與升級**：沿用 0923 公開版的專案簽章，與測試版不同。尚未驗證從 0923 保留資料升級。請勿從測試版或其他 ROM 直接保留資料刷入。
+- **簽章與升級**：沿用 0212 公開版的專案簽章，與測試版不同。尚未驗證從 0212 保留資料升級。請勿從測試版或其他 ROM 直接保留資料刷入。
 - **驗證範圍**：0419、0607 與 0923 的實機測試均使用測試簽章版，保留原有的 Magisk 開機映像與使用者資料。公開下載的正式簽章包尚未另行刷入實機。
 
 **仍待實測**
@@ -120,9 +139,9 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 ### 1. 下載並核對檔案
 
-確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [本版發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261222-sync2) 下載以下三個檔案，放在同一個資料夾：
+確認開機載入程式已解鎖，電腦已安裝 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。從 [本版發行頁的 Assets](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20270102-cputhermal) 下載以下三個檔案，放在同一個資料夾：
 
-- `PixelOS_aura-16.2-20261222-sync2-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
+- `PixelOS_aura-16.2-20270102-cputhermal-community.zip`：完整 ROM，保持壓縮狀態。**不要下載 GitHub 自動產生的 Source code 壓縮檔來刷機。**
 - `boot.img`：含本版 Recovery 的開機映像檔。
 - `SHA256SUMS`：檔案校驗清單。
 
@@ -130,7 +149,7 @@ Razer Phone 2（Pixel Launcher）刷入 0419 測試簽章版並重新開機後�
 
 ```powershell
 Get-Content .\SHA256SUMS
-Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20261222-sync2-community.zip -Algorithm SHA256 | Format-List
+Get-FileHash .\boot.img, .\PixelOS_aura-16.2-20270102-cputhermal-community.zip -Algorithm SHA256 | Format-List
 ```
 
 ### 2. 進入 Recovery
@@ -160,7 +179,7 @@ fastboot flash boot boot.img
 3. 在電腦執行 `adb devices`，確認唯一的裝置狀態為 `sideload`，再執行：
 
    ```sh
-   adb sideload PixelOS_aura-16.2-20261222-sync2-community.zip
+   adb sideload PixelOS_aura-16.2-20270102-cputhermal-community.zip
    ```
 
 4. 以手機 Recovery 顯示的安裝結果為準。若簽章驗證失敗或出現安裝錯誤，請停止，核對機型、Recovery 版本及 ZIP 校驗值，不要略過驗證。
@@ -168,7 +187,7 @@ fastboot flash boot boot.img
 
 ### 4. 確認版本
 
-開啟 USB 偵錯並授權電腦後，執行 `adb shell getprop ro.custom.version`，應顯示 `PixelOS_aura-16.2-20261222-0212`。
+開啟 USB 偵錯並授權電腦後，執行 `adb shell getprop ro.custom.version`，應顯示 `PixelOS_aura-16.2-20270101-1601`。
 
 ## 常用功能在哪裡？
 
@@ -178,9 +197,9 @@ fastboot flash boot boot.img
 
 ## 原始碼與歷史版本
 
-[裝置樹](source/20261222-sync2/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/20261222-sync2/patches/) · [建置說明](source/20261222-sync2/)
+[裝置樹](source/20270102-cputhermal/device/razer/aura/) · [完整核心](source/1801/kernel/razer/sdm845/) · [修正補丁](source/20270102-cputhermal/patches/) · [建置說明](source/20270102-cputhermal/)
 
-[從 0923 更新的原始碼補丁](source/20261222-sync2/from-0923/device-razer-aura.patch) · [0923 原始碼](source/20261220-sd-icons/) · [0923 發行頁](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-sd-icons)
+[從 0212 更新的補丁說明](source/20270102-cputhermal/) · [0212 發行頁](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261222-sync2) · [0923 原始碼](source/20261220-sd-icons/) · [0923 發行頁](https://github.com/YuNaiAFK/Razer-Phone2_aura-Pixel-OS16-rom/releases/tag/v16.2-20261220-sd-icons)
 
 ## 回報問題
 

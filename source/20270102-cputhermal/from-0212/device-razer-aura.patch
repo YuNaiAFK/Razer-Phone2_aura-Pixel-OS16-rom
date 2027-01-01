@@ -1,0 +1,115 @@
+diff --git a/device.mk b/device.mk
+index 59a4492..1fc312d 100644
+--- a/device.mk
++++ b/device.mk
+@@ -340,6 +340,9 @@ PRODUCT_PACKAGES += \
+ PRODUCT_PACKAGES_DEBUG += \
+     update_engine_client
+ 
++# Thermal reporting (keep the existing Qualcomm thermal-engine)
++PRODUCT_PACKAGES += android.hardware.thermal-service.qti
++
+ # USB
+ PRODUCT_PACKAGES += \
+     android.hardware.usb@1.3-service.dual_role_usb
+diff --git a/rootdir/etc/init.qcom.power.rc b/rootdir/etc/init.qcom.power.rc
+index ed1c8c9..52efab6 100644
+--- a/rootdir/etc/init.qcom.power.rc
++++ b/rootdir/etc/init.qcom.power.rc
+@@ -26,6 +26,11 @@
+ #
+ 
+ on early-init
++    # SDM845 4.9 lacks cpuset_v2_mode. Mount the v1 hierarchy after
++    # SetupCgroups and before init creates and populates its child groups.
++    mount cgroup none /dev/cpuset nodev noexec nosuid cpuset,noprefix
++    chown system system /dev/cpuset
++    chmod 0755 /dev/cpuset
+     write /proc/sys/kernel/sched_boost 0
+ 
+ on init
+@@ -44,22 +49,8 @@ on init
+     # Disable powersaving
+     write /sys/module/lpm_levels/parameters/sleep_disabled 1
+ 
+-on boot
+-    # For cpusets initialize for Silver only first and then Silver + Gold
+-    # Silver only configuration cannot work with 0-7
+-    write /dev/cpuset/top-app/cpus 0-3
+-    write /dev/cpuset/audio-app/cpus 1-2
+-    write /dev/cpuset/foreground/cpus 0-3
+-    write /dev/cpuset/foreground/boost/cpus 0-3
+-    write /dev/cpuset/background/cpus 0-3
+-    write /dev/cpuset/system-background/cpus 0-3
+-    write /dev/cpuset/little/cpus 0-3
+-    write /dev/cpuset/top-app/cpus 0-7
+-    write /dev/cpuset/foreground/cpus 0-7
+-    write /dev/cpuset/foreground/boost/cpus 0-7
+-    write /dev/cpuset/background/cpus 0-7
+-    write /dev/cpuset/system-background/cpus 0-7
+-    write /dev/cpuset/little/cpus 0-7
++# Android init populates foreground and top-app from the root CPU mask.
++# Keep the board-specific background masks in enable-low-power.
+ 
+ on charger
+ 
+@@ -90,20 +81,8 @@ on charger
+     setprop vendor.usb.controller a600000.dwc3
+     setprop sys.usb.configfs 1
+ 
+-on enable-low-power
+-    # Set the default IRQ affinity to the silver cluster.
+-    # When a CPU is isolated/hotplugged, the IRQ affinity is adjusted
+-    # to one of the CPU from the default IRQ affinity mask.
+-    write /proc/irq/default_smp_affinity "f"
+-
+-    # IRQ affinity tuning
+-    # msm_drm
+-    write /proc/irq/7/smp_affinity_list 2
+-    # synaptics_dsx
+-    write /proc/irq/287/smp_affinity_list 0-2
+-    # kgsl-3d0
+-    write /proc/irq/493/smp_affinity_list 1
+-
++# Set up core_ctl, schedutil and bandwidth governors before class hal.
++on early-boot
+     # Core control parameters
+     write /sys/devices/system/cpu/cpu4/core_ctl/min_cpus 2
+     write /sys/devices/system/cpu/cpu4/core_ctl/busy_up_thres 60
+@@ -192,11 +171,26 @@ on enable-low-power
+     write /sys/class/devfreq/soc:qcom,mincpubw/governor "compute"
+     write /sys/class/devfreq/soc:qcom,mincpubw/polling_interval 10
+ 
++    setprop vendor.post_boot.parsed 1
++
++on enable-low-power
++    # Set the default IRQ affinity to the silver cluster.
++    # When a CPU is isolated/hotplugged, the IRQ affinity is adjusted
++    # to one of the CPU from the default IRQ affinity mask.
++    write /proc/irq/default_smp_affinity "f"
++
++    # IRQ affinity tuning
++    # msm_drm
++    write /proc/irq/7/smp_affinity_list 2
++    # synaptics_dsx
++    write /proc/irq/287/smp_affinity_list 0-2
++    # kgsl-3d0
++    write /proc/irq/493/smp_affinity_list 1
++
+     # Set cpuset parameters
+     write /dev/cpuset/background/cpus 0-1
+     write /dev/cpuset/system-background/cpus 0-2
+     write /dev/cpuset/restricted/cpus 0-3
+-    write /dev/cpuset/little/cpus 0-3
+ 
+     # Turn off scheduler boost at the end
+     write /proc/sys/kernel/sched_boost 0
+@@ -222,8 +216,6 @@ on enable-low-power
+     write /proc/sys/vm/swappiness 100
+     write /proc/sys/vm/watermark_scale_factor 1
+ 
+-    # Post-setup services
+-    setprop vendor.post_boot.parsed 1
+ 
+ on property:sys.boot_completed=1
+     trigger enable-low-power

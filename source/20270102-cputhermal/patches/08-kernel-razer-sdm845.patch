@@ -1,0 +1,163 @@
+diff --git a/arch/arm64/configs/aura_defconfig b/arch/arm64/configs/aura_defconfig
+index 0143d4e6c0a6b7d2e69ed339e90106f14564415e..517c89de8a3403968551957413b2710534365071 100644
+--- a/arch/arm64/configs/aura_defconfig
++++ b/arch/arm64/configs/aura_defconfig
+@@ -590,6 +590,12 @@ CONFIG_EXT4_FS_SECURITY=y
+ CONFIG_EXT4_ENCRYPTION=y
+ CONFIG_EXT4_FS_ENCRYPTION=y
+ CONFIG_EXT4_FS_ICE_ENCRYPTION=y
++CONFIG_F2FS_FS=y
++CONFIG_F2FS_STAT_FS=y
++CONFIG_F2FS_FS_XATTR=y
++CONFIG_F2FS_FS_POSIX_ACL=y
++CONFIG_F2FS_FS_SECURITY=y
++CONFIG_F2FS_FS_ENCRYPTION=y
+ CONFIG_QUOTA=y
+ CONFIG_QUOTA_NETLINK_INTERFACE=y
+ CONFIG_QFMT_V2=y
+diff --git a/fs/proc/task_mmu.c b/fs/proc/task_mmu.c
+index 1d06ab4aaeab425ae2d719a39d3cf1406c16db07..1d13d471148462a7590d08c93f30be50e2e77683 100644
+--- a/fs/proc/task_mmu.c
++++ b/fs/proc/task_mmu.c
+@@ -720,6 +720,7 @@ static void show_smap_vma_flags(struct seq_file *m, struct vm_area_struct *vma)
+ 		[ilog2(VM_IO)]		= "io",
+ 		[ilog2(VM_SEQ_READ)]	= "sr",
+ 		[ilog2(VM_RAND_READ)]	= "rr",
++		[ilog2(VM_WIPEONFORK)]	= "wf",
+ 		[ilog2(VM_DONTCOPY)]	= "dc",
+ 		[ilog2(VM_DONTEXPAND)]	= "de",
+ 		[ilog2(VM_ACCOUNT)]	= "ac",
+diff --git a/include/linux/mm.h b/include/linux/mm.h
+index e3d72b77dd46e51fb61ceb54f4b4c5ae65d6e7d4..a91e9f612675fd97bef3297250602c116da4bf5c 100644
+--- a/include/linux/mm.h
++++ b/include/linux/mm.h
+@@ -186,6 +186,7 @@ extern unsigned int kobjsize(const void *objp);
+ #define VM_ACCOUNT	0x00100000	/* Is a VM accounted object */
+ #define VM_NORESERVE	0x00200000	/* should the VM suppress accounting */
+ #define VM_HUGETLB	0x00400000	/* Huge TLB Page VM */
++#define VM_WIPEONFORK	0x00800000	/* Zero private anonymous memory on fork */
+ #define VM_ARCH_1	0x01000000	/* Architecture-specific flag */
+ #define VM_ARCH_2	0x02000000
+ #define VM_DONTDUMP	0x04000000	/* Do not include in the core dump */
+diff --git a/include/uapi/asm-generic/mman-common.h b/include/uapi/asm-generic/mman-common.h
+index 8c27db0c5c08ce84fc7299bd9bff2cee571b9397..308cda89f0901d28e5f6c642ac46885ad96cbe29 100644
+--- a/include/uapi/asm-generic/mman-common.h
++++ b/include/uapi/asm-generic/mman-common.h
+@@ -58,6 +58,9 @@
+ 					   overrides the coredump filter bits */
+ #define MADV_DODUMP	17		/* Clear the MADV_DONTDUMP flag */
+ 
++#define MADV_WIPEONFORK 18		/* Child sees zero-filled pages */
++#define MADV_KEEPONFORK 19		/* Restore normal fork inheritance */
++
+ /* compatibility flags */
+ #define MAP_FILE	0
+ 
+diff --git a/kernel/fork.c b/kernel/fork.c
+index 8d152ad7dc57ba2d9f386e6fd30cb4a40351df77..8d08cdc4c2d9b5478f523813db0f7a13c7ad4cd7 100644
+--- a/kernel/fork.c
++++ b/kernel/fork.c
+@@ -627,7 +627,12 @@ static __latent_entropy int dup_mmap(struct mm_struct *mm,
+ 		if (retval)
+ 			goto fail_nomem_policy;
+ 		tmp->vm_mm = mm;
+-		if (anon_vma_fork(tmp, mpnt))
++		if (tmp->vm_flags & VM_WIPEONFORK) {
++			/* Keep the mapping but never inherit the parent's pages. */
++			tmp->anon_vma = NULL;
++			if (anon_vma_prepare(tmp))
++				goto fail_nomem_anon_vma_fork;
++		} else if (anon_vma_fork(tmp, mpnt))
+ 			goto fail_nomem_anon_vma_fork;
+ 		tmp->vm_flags &=
+ 			~(VM_LOCKED|VM_LOCKONFAULT|VM_UFFD_MISSING|VM_UFFD_WP);
+@@ -673,7 +678,8 @@ static __latent_entropy int dup_mmap(struct mm_struct *mm,
+ 		rb_parent = &tmp->vm_rb;
+ 
+ 		mm->map_count++;
+-		retval = copy_page_range(mm, oldmm, mpnt);
++		if (!(tmp->vm_flags & VM_WIPEONFORK))
++			retval = copy_page_range(mm, oldmm, mpnt);
+ 
+ 		if (tmp->vm_ops && tmp->vm_ops->open)
+ 			tmp->vm_ops->open(tmp);
+diff --git a/mm/madvise.c b/mm/madvise.c
+index b753f0265384c58dd5bbe1a704c7cb1b91bb50c8..b0fd78c709afb53cf09cb46e9b11ed410cb18a10 100644
+--- a/mm/madvise.c
++++ b/mm/madvise.c
+@@ -79,6 +79,16 @@ static long madvise_behavior(struct vm_area_struct *vma,
+ 		}
+ 		new_flags &= ~VM_DONTCOPY;
+ 		break;
++	case MADV_WIPEONFORK:
++		if (vma->vm_file || (vma->vm_flags & VM_SHARED)) {
++			error = -EINVAL;
++			goto out;
++		}
++		new_flags |= VM_WIPEONFORK;
++		break;
++	case MADV_KEEPONFORK:
++		new_flags &= ~VM_WIPEONFORK;
++		break;
+ 	case MADV_DONTDUMP:
+ 		new_flags |= VM_DONTDUMP;
+ 		break;
+@@ -604,6 +614,8 @@ static bool
+ madvise_behavior_valid(int behavior)
+ {
+ 	switch (behavior) {
++	case MADV_WIPEONFORK:
++	case MADV_KEEPONFORK:
+ 	case MADV_DOFORK:
+ 	case MADV_DONTFORK:
+ 	case MADV_NORMAL:
+diff --git a/security/selinux/ss/avtab.c b/security/selinux/ss/avtab.c
+index 31345376aa9b7ff78be9412c7b07866660bb9cad..2f421a1afa71f12cb0559099492e8150d8f16739 100644
+--- a/security/selinux/ss/avtab.c
++++ b/security/selinux/ss/avtab.c
+@@ -555,6 +555,7 @@ int avtab_read_item(struct avtab *a, void *fp, struct policydb *pol,
+ 		if (avtab_android_m_compat ||
+ 			    ((xperms.specified != AVTAB_XPERMS_IOCTLFUNCTION) &&
+ 			    (xperms.specified != AVTAB_XPERMS_IOCTLDRIVER) &&
++			    (xperms.specified != AVTAB_XPERMS_NLMSG) &&
+ 			    (vers == POLICYDB_VERSION_XPERMS_IOCTL))) {
+ 			xperms.driver = xperms.specified;
+ 			if (android_m_compat_optype)
+diff --git a/security/selinux/ss/avtab.h b/security/selinux/ss/avtab.h
+index d946c9dc3c9ca6b2569ecd7624c3bd12f7789c77..e72ab5dd6c7d81e9ac7429daf054637239ed0074 100644
+--- a/security/selinux/ss/avtab.h
++++ b/security/selinux/ss/avtab.h
+@@ -58,6 +58,7 @@ struct avtab_extended_perms {
+ /* These are not flags. All 256 values may be used */
+ #define AVTAB_XPERMS_IOCTLFUNCTION	0x01
+ #define AVTAB_XPERMS_IOCTLDRIVER	0x02
++#define AVTAB_XPERMS_NLMSG		0x03
+ 	/* extension of the avtab_key specified */
+ 	u8 specified; /* ioctl, netfilter, ... */
+ 	/*
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index b818410d2418a146f8d6c7f4be39b9e0044d3de6..8912c86a4517ae5f496927a480aaa6006d0838fd 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -602,6 +602,10 @@ void services_compute_xperms_drivers(
+ {
+ 	unsigned int i;
+ 
++	/* NLMSG rules are not ioctl grants. Netlink uses selinux_nlmsg_perm(). */
++	if (node->datum.u.xperms->specified == AVTAB_XPERMS_NLMSG)
++		return;
++
+ 	if (node->datum.u.xperms->specified == AVTAB_XPERMS_IOCTLDRIVER) {
+ 		/* if one or more driver has all permissions allowed */
+ 		for (i = 0; i < ARRAY_SIZE(xperms->drivers.p); i++)
+@@ -940,6 +944,10 @@ void services_compute_xperms_decision(struct extended_perms_decision *xpermd,
+ {
+ 	unsigned int i;
+ 
++	/* NLMSG rules are not ioctl grants. Netlink uses selinux_nlmsg_perm(). */
++	if (node->datum.u.xperms->specified == AVTAB_XPERMS_NLMSG)
++		return;
++
+ 	if (node->datum.u.xperms->specified == AVTAB_XPERMS_IOCTLFUNCTION) {
+ 		if (xpermd->driver != node->datum.u.xperms->driver)
+ 			return;

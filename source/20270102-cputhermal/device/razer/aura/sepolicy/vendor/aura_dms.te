@@ -1,0 +1,16 @@
+
+hal_attribute(aura_dms)
+type hal_aura_dms_hwservice, hwservice_manager_type, protected_hwservice;
+hal_attribute_hwservice(hal_aura_dms, hal_aura_dms_hwservice)
+type hal_aura_dms_default, domain;
+hal_server_domain(hal_aura_dms_default, hal_aura_dms)
+type hal_aura_dms_default_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hal_aura_dms_default)
+hwbinder_use(hal_aura_dms_default)
+hal_client_domain(hal_audio_default, hal_aura_dms)
+hal_client_domain(priv_app, hal_aura_dms)
+binder_call(hal_aura_dms_client, hal_aura_dms_server)
+binder_call(hal_aura_dms_server, hal_aura_dms_client)
+type aura_dolby_data_file, file_type, data_file_type;
+allow hal_aura_dms_default aura_dolby_data_file:dir create_dir_perms;
+allow hal_aura_dms_default aura_dolby_data_file:file create_file_perms;
